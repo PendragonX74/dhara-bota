@@ -1,4 +1,5 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
+import asyncio, time
 from pathlib import Path
 from datetime import datetime
 from dotenv import load_dotenv
