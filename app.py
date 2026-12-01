@@ -1,5 +1,5 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
-import asyncio, time
+from pathlib import Path
 from datetime import datetime
 from dotenv import load_dotenv
 load_dotenv()
@@ -128,4 +128,4 @@ async def matches(region: str, name: str, tag: str, puuid: str, start: int = 0, 
 
 @app.get("/")
 async def index():
-    return FileResponse("static/index.html")
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
