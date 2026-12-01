@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dhara Bota</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b121a;--bg2:#0e1621;--card:#121b27;--card2:#172232;--line:#1f2b3d;--tx:#ece8e1;--mute:#7f8ca3;--ac:#ff4655;--ac2:#5ec8ff;--win:#34d399;--loss:#ff5d6c;--gold:#f5c542}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;overflow-x:clip;background:radial-gradient(1100px 500px at 85% -120px,#3a1520 0,transparent 65%),radial-gradient(800px 400px at -10% 10%,#10243a 0,transparent 60%),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.top{position:sticky;top:0;z-index:40;background:rgba(11,18,26,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topin{max-width:1180px;margin:0 auto;padding:12px 22px;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:15px}.logo i{width:26px;height:26px;background:var(--ac);clip-path:polygon(0 0,100% 0,50% 100%);display:block}.logo b{color:var(--ac)}
+.search{position:relative;flex:1;max-width:620px}
+#f{display:flex;gap:8px}
+.fld{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,box-shadow .15s;cursor:text}
+.fld:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px #ff465522}
+.fld input{background:0;border:0;outline:0;width:100%;min-width:0;height:100%;padding:0}.fld input::placeholder{color:#5d6a80}
+.fld svg{width:18px;height:18px;flex:none;color:var(--mute)}
+.fld.nm{flex:1}.fld.tg{flex:0 0 118px;background:var(--bg2)}.fld.tg .hs{color:var(--ac);font-weight:800;font-size:18px;line-height:1;flex:none}
+#f button{display:flex;align-items:center;gap:8px;height:46px;padding:0 20px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;letter-spacing:.03em;flex:none;transition:filter .15s}#f button:hover{filter:brightness(1.12)}#f button svg{width:18px;height:18px}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card2);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 50px #000a;padding:6px;z-index:50}
+#sug h6{margin:6px 10px 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.sug{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:9px;cursor:pointer}.sug:hover{background:#ffffff0d}.sug img.c{width:38px;height:38px;border-radius:8px;object-fit:cover;background:var(--bg2)}.sug .bdg{margin-left:auto}
+.sug b{display:block;line-height:1.2}.sug small{color:var(--mute)}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 22px 80px}
+#msg{margin:0 0 8px;font-size:13px;color:var(--mute)}#msg.err,#msg.warn{padding:11px 15px;border-radius:12px;background:var(--card);border:1px solid #ff5d6c88;color:#ffb3bb;font-size:14px}#msg.warn{border-color:#f5c54288;color:#f3dd8a}#msg:empty{display:none}
+#bar{height:3px;margin:0 0 16px;border-radius:3px;overflow:hidden;background:var(--line)}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#ff9a5a);transition:width .35s}
+.landing{text-align:center;padding:90px 20px 40px}.landing h2{font-size:38px;margin:0 0 10px;letter-spacing:-.02em}.landing p{color:var(--mute);max-width:520px;margin:0 auto 24px}
+.feat{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.feat span{background:var(--card);border:1px solid var(--line);padding:7px 14px;border-radius:99px;color:var(--mute);font-size:13px}
+.skel{height:230px;border-radius:20px;background:linear-gradient(100deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:300% 100%;animation:sh 1.3s infinite}@keyframes sh{to{background-position:-100% 0}}
+.hero{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card);min-height:230px}
+.banner{position:absolute;inset:0;background:#1b2a3d center/cover;opacity:.85;filter:saturate(1.15)}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,18,26,.94) 12%,rgba(11,18,26,.45) 60%,rgba(11,18,26,.7)),linear-gradient(0deg,rgba(11,18,26,.8) 0,transparent 50%)}
+.hin{position:relative;z-index:2;display:flex;gap:26px;align-items:center;padding:26px;flex-wrap:wrap;min-height:230px}
+.portrait{width:128px;height:178px;object-fit:cover;object-position:top;border-radius:14px;border:2px solid #ffffff22;box-shadow:0 16px 40px #000a;background:var(--bg2)}
+.who{flex:1;min-width:220px;align-self:center}.who h1{margin:8px 0 4px;font-size:40px;line-height:1.05;letter-spacing:-.02em}.who h1 span{color:var(--mute);font-weight:500;font-size:26px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pill{background:#ffffff14;border:1px solid #ffffff1f;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600;letter-spacing:.04em}.pill.r{background:var(--ac);border-color:var(--ac)}
+.ranks{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch}.rk{background:#0b121acc;border:1px solid #ffffff1a;border-radius:16px;padding:14px 18px;display:flex;gap:14px;align-items:center;min-width:210px;backdrop-filter:blur(8px)}
+.rk .bdg{width:62px;height:62px}.rk small{color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.rk b{display:block;font-size:20px;line-height:1.2}
+.rrbar{height:5px;border-radius:5px;background:#ffffff1f;margin-top:7px;overflow:hidden}.rrbar i{display:block;height:100%;background:currentColor}
+.bdg{width:28px;height:28px;object-fit:contain;vertical-align:middle}
+.filters{position:sticky;top:var(--th,70px);z-index:30;background:rgba(11,18,26,.85);backdrop-filter:blur(12px);display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;margin-top:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:6px 13px;font-size:13px;font-weight:600}.chip:hover{color:var(--tx)}.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}.chip small{opacity:.7;margin-left:5px}
+.sel{margin-left:auto;display:flex;gap:8px}select{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:13px;outline:0}
+.tabs{display:flex;gap:2px;margin:6px 0 18px;border-bottom:1px solid var(--line);overflow-x:auto}.tabs button{background:0;border:0;outline:0;border-bottom:2px solid transparent;color:var(--mute);padding:11px 18px;font-weight:700;letter-spacing:.03em;white-space:nowrap}.tabs button:hover{color:var(--tx)}.tabs button.on{color:var(--tx);border-color:var(--ac)}.tabs button:focus-visible{box-shadow:inset 0 0 0 2px var(--ac2);border-radius:8px}
+.card{min-width:0;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:18px}.card h3{margin:0 0 14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.g{display:grid;gap:14px}.g>*{min-width:0}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:860px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.who h1{font-size:30px}.hin{padding:18px}}
+.mt{margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;align-items:center;gap:14px}.tile b{font-size:28px;display:block;line-height:1.1;letter-spacing:-.02em}.tile span{font-size:12px;color:var(--mute)}
+.ring{--c:var(--win);width:60px;height:60px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#ffffff14 0);flex:none;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.sg div{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;cursor:help}.sg b{display:block;font-size:18px}.sg span{font-size:12px;color:var(--mute)}
+.dots{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.dot.last{outline:2px solid var(--tx);outline-offset:2px}.fl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 4px}.dot{--c:var(--mute);min-width:38px;height:30px;padding:0 7px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;line-height:1;letter-spacing:.01em;color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,transparent),color-mix(in srgb,var(--c) 9%,transparent));border:1px solid color-mix(in srgb,var(--c) 38%,transparent);box-shadow:inset 0 -3px 0 var(--c);font-variant-numeric:tabular-nums;transition:transform .12s}.dot:hover{transform:translateY(-2px)}.dot.nr{opacity:.75;font-weight:700}.dot.W{--c:var(--win)}.dot.L{--c:var(--loss)}.dot.D{--c:var(--mute)}
+.ch{height:250px;position:relative}.ch.sm{height:220px}
+.ag{display:flex;gap:14px;align-items:center}.ag .aimg{width:58px;height:58px;border-radius:14px;background:var(--bg2);object-fit:cover}.ag h4{margin:0;font-size:17px}
+.wbar{height:6px;border-radius:6px;background:var(--loss);overflow:hidden;margin:12px 0 10px}.wbar i{display:block;height:100%;background:var(--win)}
+.mini{display:flex;gap:14px;font-size:12px;color:var(--mute);flex-wrap:wrap}.mini b{color:var(--tx);font-size:14px}
+.rec{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px}.rec span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.rec b{display:block;font-size:28px;margin:4px 0;letter-spacing:-.02em}.rec small{color:var(--mute)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}.sc{overflow-x:auto}
+tr.mr{cursor:pointer;transition:.12s}tr.mr:hover td{background:#ffffff08}tr.w td:first-child{box-shadow:inset 3px 0 var(--win)}tr.l td:first-child{box-shadow:inset 3px 0 var(--loss)}
+td .aimg{width:26px;height:26px;border-radius:7px;vertical-align:middle;margin-right:8px}
+.rr{font-weight:700;border-radius:7px;padding:2px 8px;font-size:12px}.rr.up{background:#34d39922;color:var(--win)}.rr.dn{background:#ff5d6c22;color:var(--loss)}.rr.z{background:#ffffff14;color:var(--mute)}
+.res.w{color:var(--win);font-weight:700}.res.l{color:var(--loss);font-weight:700}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px;overflow-x:auto;padding-bottom:4px}.heat i{border-radius:3px;background:var(--bg2)}
+.heat .a1{background:#5b2230}.heat .a2{background:#92303f}.heat .a3{background:#cc3f52}.heat .a4{background:#ff6b7b}
+.empty{text-align:center;padding:46px 20px}.empty b{font-size:19px}[hidden]{display:none!important}
+#modal{position:fixed;inset:0;z-index:100;background:rgba(4,8,12,.78);backdrop-filter:blur(6px);overflow:auto;padding:30px 16px}
+.mbox{max-width:1000px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;position:relative;overflow:hidden;box-shadow:0 30px 80px #000}
+.x{position:absolute;top:14px;right:14px;z-index:5;background:#0008;border:1px solid #fff2;border-radius:50%;width:36px;height:36px;font-size:18px}
+.mh{padding:26px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}.mh.w{background:linear-gradient(90deg,#34d39922,transparent)}.mh.l{background:linear-gradient(90deg,#ff5d6c22,transparent)}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}.tl{display:flex;gap:3px;flex-wrap:wrap;padding:16px 26px;border-bottom:1px solid var(--line);align-items:center}.tl i{width:14px;height:22px;border-radius:4px}.tl i.sep{width:2px;background:var(--line);height:26px}
+.mt-team{padding:16px 22px}.mt-team h4{margin:0 0 6px;display:flex;gap:10px;align-items:center}.me td{background:#ff46551a}.pn{cursor:pointer;font-weight:600}.pn:hover{color:var(--ac2)}.mvp{background:var(--gold);color:#241a00;font-size:10px;font-weight:800;border-radius:5px;padding:1px 6px;margin-left:6px}
+.pc{width:34px;height:34px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:8px;background:var(--bg2)}
+@media(max-width:700px){
+.topin{padding:10px 14px;gap:10px}.search{flex:1 1 100%;order:2;max-width:none}.logo{font-size:13px}.wrap{padding:14px 14px 60px}
+.fld{height:44px;padding:0 12px}.fld.tg{flex-basis:108px}#f button{height:44px;padding:0 14px}#f button span{display:none}
+.hin{padding:16px;gap:16px}.portrait{width:92px;height:128px}.who{min-width:0;flex:1 1 140px}.who h1{font-size:26px;overflow-wrap:anywhere}.who h1 span{font-size:18px}
+.ranks{width:100%}.rk{flex:1 1 100%;min-width:0;padding:12px 14px}.rk .bdg{width:50px;height:50px}
+.filters{position:static;flex-direction:column;align-items:stretch;padding:12px 0}.filters .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.filters .chip{white-space:nowrap;flex:none}.sel{margin-left:0}.sel select{flex:1;min-width:0}
+.tabs button{padding:10px 13px}.tile{padding:13px;gap:10px}.tile b{font-size:22px}.ring{width:48px;height:48px}.card{padding:14px}.ch{height:210px}
+.landing{padding:50px 10px 24px}.landing h2{font-size:27px}th,td{padding:9px}
+#modal{padding:0}.mbox{border-radius:0;min-height:100%}.mh{padding:18px;gap:14px}.big{font-size:34px}.tl{padding:12px 18px}.mt-team{padding:14px 12px}}
+</style></head><body>
+<div class="top"><div class="topin"><div class="logo"><i></i>DHARA <b>BOTA</b></div>
+ <div class="search"><form id="f" autocomplete="off" role="search"><label class="fld nm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="nm" placeholder="PlayerName" aria-label="Player name" spellcheck="false"></label><label class="fld tg"><span class="hs">#</span><input id="tg" placeholder="0000" aria-label="Tag" maxlength="8" spellcheck="false"></label><button aria-label="Search"><span>Search</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div id="sug" hidden></div></div></div></div>
+<div class="wrap">
+<div id="msg"></div><div id="bar"><i></i></div>
+<div class="landing" id="landing"><h2>Look up any Valorant player</h2><p>Type a name and tag. No login, no friend list. Career stats, agents, maps, RR history and every match scoreboard.</p>
+ <div class="feat"><span>Career &amp; per-act stats</span><span>Rank &amp; RR tracking</span><span>Agent &amp; map breakdowns</span><span>Full match scoreboards</span><span>Records &amp; playtime</span></div></div>
+<div class="skel" id="skel" hidden></div>
+<div id="main" hidden>
+ <div class="hero" id="hero"></div>
+ <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="season"></select><select id="agentSel"></select></div></div>
+ <div class="tabs" id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="agents">Agents</button><button data-t="maps">Maps</button><button data-t="trends">Trends</button><button data-t="records">Records</button><button data-t="matches">Matches</button></div>
+ <div class="card empty" id="empty" hidden></div>
+ <div data-p="overview"><div class="tiles" id="tiles"></div>
+  <div class="g g2 mt"><div class="card"><h3>Results</h3><div class="ch sm"><canvas id="cWL"></canvas></div></div><div class="card"><h3>Playstyle profile</h3><div class="ch sm"><canvas id="cRad"></canvas></div></div></div>
+  <div class="card mt"><h3>Recent form · last 20 games</h3><div class="dots" id="form"></div><p class="mute" id="streak" style="margin:12px 0 0"></p></div>
+  <div class="card mt"><h3>All stats · hover for definitions</h3><div id="groups"></div></div></div>
+ <div data-p="agents" hidden><div class="g g3" id="agentCards"></div></div>
+ <div data-p="maps" hidden><div class="g g2"><div class="card"><h3>Win rate by map</h3><div class="ch" style="height:330px"><canvas id="cMap"></canvas></div></div><div class="card"><h3>Map details</h3><div class="sc" id="mapTbl"></div></div></div></div>
+ <div data-p="trends" hidden><div class="g g2">
+  <div class="card"><h3>ACS per game · 10-game average</h3><div class="ch"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h3>K/D per game · 10-game average</h3><div class="ch"><canvas id="c2"></canvas></div></div>
+  <div class="card" id="cardRank"><h3>Rank climb · competitive</h3><div class="ch"><canvas id="c3"></canvas></div></div>
+  <div class="card" id="cardRR"><h3>RR gained / lost per game</h3><div class="ch"><canvas id="c7"></canvas></div></div>
+  <div class="card"><h3>Win % and ACS by act</h3><div class="ch"><canvas id="c4"></canvas></div></div>
+  <div class="card"><h3>Hour of day (your time zone)</h3><div class="ch sm"><canvas id="c5"></canvas></div></div>
+  <div class="card"><h3>Games by weekday</h3><div class="ch sm"><canvas id="c6"></canvas></div></div>
+  <div class="card"><h3>Activity · last 26 weeks</h3><div class="heat" id="heat"></div></div></div></div>
+ <div data-p="records" hidden><div class="g g3" id="rec"></div></div>
+ <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
+</div></div>
+<div id="modal" hidden><div class="mbox"><button class="x" id="mx">✕</button><div id="mbody"></div></div></div>
+<script>
+const $=s=>document.querySelector(s),MAX=600,UUID='03621f52-342b-cf4e-4f86-9350a49c6d04';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bdg=(id,sz='smallicon',c='bdg')=>id==null?'':`<img class="${c}" src="https://media.valorant-api.com/competitivetiers/${UUID}/${id}/${sz}.png" alt="" onerror="this.style.visibility='hidden'">`;
+const aimg=id=>id?`<img class="aimg" src="https://media.valorant-api.com/agents/${esc(id)}/displayicon.png" alt="" onerror="this.style.visibility='hidden'">`:'';
+const art=(id,k='smallart')=>`https://media.valorant-api.com/playercards/${esc(id)}/${k}.png`;
+const MODES={competitive:'Competitive',unrated:'Unrated',swiftplay:'Swiftplay',spikerush:'Spike Rush',deathmatch:'Deathmatch',teamdeathmatch:'Team Deathmatch',hurm:'Team Deathmatch',custom:'Custom',premier:'Premier',snowball:'Snowball Fight',onefa:'Replication',escalation:'Escalation'};
+const mLab=m=>MODES[m]||(!m||m==='unknown'?'Other':m.replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
+const MAIN=['competitive','unrated','swiftplay','spikerush','deathmatch','premier'],grp=m=>MAIN.includes(m)?m:'other';
+const TN=['Unranked','Unused','Unused','Iron 1','Iron 2','Iron 3','Bronze 1','Bronze 2','Bronze 3','Silver 1','Silver 2','Silver 3','Gold 1','Gold 2','Gold 3','Platinum 1','Platinum 2','Platinum 3','Diamond 1','Diamond 2','Diamond 3','Ascendant 1','Ascendant 2','Ascendant 3','Immortal 1','Immortal 2','Immortal 3','Radiant'];
+const TC={Iron:'#8a8f98',Bronze:'#c08a4e',Silver:'#c3ccd8',Gold:'#f5c542',Platinum:'#4fd1d9',Diamond:'#b88cff',Ascendant:'#34d399',Immortal:'#ff4d6d',Radiant:'#ffe9a3'};
+const tc=n=>TC[String(n||'').split(' ')[0]]||'#ece8e1';
+const sm=s=>/^e(\d+)a(\d+)$/i.exec(s||''),sLab=s=>sm(s)?`Episode ${sm(s)[1]} Act ${sm(s)[2]}`:(s||'Unknown'),sKey=s=>sm(s)?sm(s)[1]*10+ +sm(s)[2]:0;
+const f=(n,d=0)=>isFinite(n)?n.toFixed(d):'–',pct=(a,b)=>b?100*a/b:NaN,dt=m=>new Date(m.t),dstr=m=>dt(m).toLocaleDateString(),tm=ms=>`${Math.floor(ms/6e4)}:${String(Math.floor(ms/1e3)%60).padStart(2,'0')}`;
+const hrs=ms=>ms>=36e5?f(ms/36e5,1)+' h':f(ms/6e4)+' min';
+const DEF={'ACS':'Average combat score per round','K/D':'Kills divided by deaths','KAD ratio':'(Kills + assists) divided by deaths','Damage/round':'Average damage dealt per round','DDΔ/round':'Damage dealt minus damage taken, per round','Kills/round':'Average kills per round','Headshot %':'Share of shots that hit the head','KAST':'Rounds with a Kill, Assist, Survival or Trade','First bloods':'Rounds where they got the first kill','Flawless rounds':'Rounds won without losing a teammate','3K':'Rounds with exactly 3 kills','4K':'Rounds with exactly 4 kills','Aces':'Rounds with 5+ kills'};
+let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'competitive',season:'all',agent:'all'};
+
+const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>$('#bar i').style.width=(p*100)+'%';
+async function api(u){const r=await fetch(u);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
+function reset(){token++;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
+  $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','agentCards','mapTbl','rec','hist','heat','streak','season','agentSel'])$('#'+id).innerHTML='';msg('');prog(0)}
+
+/* recent searches double as suggestions */
+const recents=()=>{try{return JSON.parse(localStorage.getItem('vt_recent2')||'[]')}catch(e){return[]}};
+function saveRecent(){const a=P.account,c=(P.mmr||{}).current_data||{};try{const r=recents().filter(x=>!(x.name===a.name&&x.tag===a.tag));
+  r.unshift({name:a.name,tag:a.tag,region:a.region,card:a.card?.id||null,tid:c.currenttier??null});localStorage.setItem('vt_recent2',JSON.stringify(r.slice(0,8)))}catch(e){}}
+function suggest(){const q=$('#nm').value.trim().toLowerCase(),t=$('#tg').value.trim().toLowerCase(),box=$('#sug');
+  const r=recents().filter(x=>x.name.toLowerCase().includes(q)&&x.tag.toLowerCase().startsWith(t));
+  box.innerHTML=r.length?'<h6>Recent searches</h6>'+r.map(x=>`<div class="sug" data-n="${esc(x.name)}" data-t="${esc(x.tag)}">${x.card?`<img class="c" src="${art(x.card)}" alt="" onerror="this.style.visibility='hidden'">`:'<span class="c"></span>'}<div><b>${esc(x.name)}<span class="mute"> #${esc(x.tag)}</span></b><small>${esc(String(x.region||'').toUpperCase())}</small></div>${bdg(x.tid)}</div>`).join(''):'';
+  box.hidden=!r.length}
+$('#nm').oninput=e=>{const v=e.target.value,i=v.lastIndexOf('#');if(i>=0){e.target.value=v.slice(0,i);$('#tg').value=v.slice(i+1).slice(0,8);$('#tg').focus()}suggest()};
+$('#tg').oninput=suggest;for(const id of['#nm','#tg']){$(id).onfocus=suggest;$(id).onblur=()=>setTimeout(()=>$('#sug').hidden=true,150)}
+$('#sug').onmousedown=e=>{const s=e.target.closest('.sug');if(s){e.preventDefault();go(s.dataset.n,s.dataset.t)}};
+$('#f').onsubmit=e=>{e.preventDefault();go($('#nm').value.trim(),$('#tg').value.trim())};
+function go(name,tag){$('#sug').hidden=true;if(!name||!tag){reset();return msg('Enter both a name and a tag, e.g. Name and 1234.','warn')}$('#nm').value=name;$('#tg').value=tag;search(name,tag)}
+
+async function search(name,tag){reset();const my=token;$('#landing').hidden=true;$('#skel').hidden=false;prog(.08);msg('Looking up player…');
+  try{P=await api(`/api/profile?name=${encodeURIComponent(name)}&tag=${encodeURIComponent(tag)}`)}
+  catch(e){if(my===token){$('#skel').hidden=true;prog(0);msg(e.message==='Not found'?`No player found for ${name}#${tag}. Check the spelling and tag.`:e.message,'err')}return}
+  if(my!==token)return;$('#skel').hidden=true;const a=P.account;(P.rr||[]).forEach(x=>RRM[x.id]=x);
+  saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();
+  for(let s=0;s<MAX;s+=10){msg(`Loading match history… ${ALL.length} games so far`);prog(Math.min(.9,.1+s/MAX));let r;
+    try{r=await api(`/api/matches?region=${a.region}&name=${encodeURIComponent(a.name)}&tag=${encodeURIComponent(a.tag)}&puuid=${a.puuid}&start=${s}`)}
+    catch(e){if(my===token)msg(`Stopped early: ${e.message}. Showing ${ALL.length} games loaded so far.`,'warn');break}
+    if(my!==token)return;ALL.push(...r.matches);filters();renderActive();if(r.raw<10)break}
+  if(my!==token)return;if(!ALL.some(m=>grp(m.mode)===S.mode))S.mode='all';filters();renderActive();prog(1);setTimeout(()=>prog(0),600);
+  if($('#msg').className!=='warn')msg(ALL.length?`${ALL.length} games loaded.`:'')}
+
+function rankBox(label,tid,name,rr,delta,season){const c=tc(name),col=`style="color:${c}"`;
+  return`<div class="rk">${bdg(tid,'largeicon')}<div><small>${label}</small><b ${col}>${esc(name||'Unranked')}</b>${rr!=null?`<div class="mute">${rr} RR</div><div class="rrbar" ${col}><i style="width:${Math.min(100,rr)}%"></i></div>`:`<div class="mute">${season?esc(sLab(season)):''}</div>`}</div></div>`}
+function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_rank||{},w=a.card?.wide,l=a.card?.large||a.card?.small;
+  $('#hero').innerHTML=`<div class="banner" ${w?`style="background-image:url('${esc(w)}')"`:''}></div><div class="hin">${l?`<img class="portrait" src="${esc(l)}" alt="">`:''}
+  <div class="who"><div class="pills"><span class="pill r">${esc(String(a.region).toUpperCase())}</span><span class="pill">Level ${esc(a.account_level)}</span></div>
+  <h1>${esc(a.name)}<span>#${esc(a.tag)}</span></h1></div>
+  <div class="ranks">${rankBox('Current rank',c.currenttier,c.currenttierpatched,c.ranking_in_tier,c.mmr_change_to_last_game)}${rankBox('Peak rank',h.tier,h.patched_tier,null,null,h.season)}</div></div>`}
+
+function filters(){const cnt={};ALL.forEach(m=>cnt[grp(m.mode)]=(cnt[grp(m.mode)]||0)+1);
+  $('#modes').innerHTML=`<button class="chip ${S.mode==='all'?'on':''}" data-m="all">All modes<small>${ALL.length}</small></button>`+Object.entries(cnt).sort((a,b)=>(a[0]==='other')-(b[0]==='other')||b[1]-a[1]).map(([k,n])=>`<button class="chip ${S.mode===k?'on':''}" data-m="${esc(k)}">${esc(mLab(k))}<small>${n}</small></button>`).join('');
+  const base=ALL.filter(m=>S.mode==='all'||grp(m.mode)===S.mode),ss=[...new Set(base.map(m=>m.season))].sort((a,b)=>sKey(b)-sKey(a));
+  $('#season').innerHTML='<option value="all">All acts</option>'+ss.map(s=>`<option value="${esc(s)}">${esc(sLab(s))}</option>`).join('');if(!ss.includes(S.season))S.season='all';$('#season').value=S.season;
+  const ag=[...new Set(base.map(m=>m.agent).filter(Boolean))].sort();$('#agentSel').innerHTML='<option value="all">All agents</option>'+ag.map(s=>`<option>${esc(s)}</option>`).join('');if(!ag.includes(S.agent))S.agent='all';$('#agentSel').value=S.agent}
+$('#modes').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m){S.mode=m;shown=50;filters();renderActive()}};
+$('#season').onchange=e=>{S.season=e.target.value;shown=50;renderActive()};$('#agentSel').onchange=e=>{S.agent=e.target.value;shown=50;renderActive()};
+$('#tabs').onclick=e=>{const t=e.target.dataset?.t;if(!t)return;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));renderActive()};
+$('#more').onclick=()=>{shown+=50;renderActive()};
+
+const view=()=>ALL.filter(m=>(S.mode==='all'||grp(m.mode)===S.mode)&&(S.season==='all'||m.season===S.season)&&(S.agent==='all'||m.agent===S.agent)).sort((a,b)=>dt(b)-dt(a));
+function agg(ms){const s=k=>ms.reduce((t,m)=>t+(m[k]||0),0),R=s('rounds'),k=s('k'),d=s('d'),a=s('a'),w=ms.filter(m=>m.win===true).length,l=ms.filter(m=>m.win===false).length,sh=s('hs')+s('bs')+s('ls');
+  return{n:ms.length,w,l,dr:ms.length-w-l,R,k,d,a,acs:s('score')/R,adr:s('dmg')/R,dd:(s('dmg')-s('dmgr'))/R,kd:k/d,kad:(k+a)/d,kpr:k/R,hs:pct(s('hs'),sh),kast:pct(s('kast'),R),win:pct(w,w+l),fb:s('fb'),flaw:s('flaw'),k3:s('k3'),k4:s('k4'),k5:s('k5'),time:s('len')}}
+const mavg=(v,n=10)=>v.map((_,i)=>{const x=v.slice(Math.max(0,i-n+1),i+1);return x.reduce((a,b)=>a+b,0)/x.length});
+const by=(ms,key)=>{const o={};ms.forEach(m=>(o[m[key]||'Unknown']??=[]).push(m));return Object.entries(o).map(([k,v])=>[k,agg(v),v]).sort((a,b)=>b[1].n-a[1].n)};
+const rrOf=id=>{const v=RRM[id]?.rr;return typeof v==='number'?v:null};
+const rrPill=v=>v==null?'':`<span class="rr ${v>0?'up':v<0?'dn':'z'}">${v>0?'+':''}${v}</span>`;
+function mk(id,type,data,extra={}){charts[id]?.destroy();const el=document.getElementById(id);if(!el)return;
+  charts[id]=new Chart(el,{type,data,options:{animation:false,maintainAspectRatio:false,color:'#7f8ca3',plugins:{legend:{display:data.datasets.length>1||type==='doughnut',labels:{color:'#7f8ca3'}}},
+  scales:type==='doughnut'||type==='radar'?undefined:{x:{ticks:{color:'#7f8ca3',maxTicksLimit:8},grid:{color:'#1f2b3d'}},y:{ticks:{color:'#7f8ca3'},grid:{color:'#1f2b3d'}},...(extra.scales||{})},...(extra.opts||{})}})}
+const ln=(d,c,l,w=2)=>({label:l,data:d,borderColor:c,pointRadius:0,borderWidth:w,tension:.25});
+
+function renderActive(){const ms=view(),empty=$('#empty');document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==tab||!ms.length);
+  if(!ms.length){empty.hidden=false;const w=$('#bar i').style.width;empty.innerHTML=(w!=='0%'&&w!=='100%')?'<b>Loading…</b>':`<b>No games to show</b><p class="mute">${ALL.length?'Nothing matches these filters. Try another mode, act or agent.':'No match history is stored for this player. They may be new, inactive, or not tracked by the data provider yet.'}</p>`;return}
+  empty.hidden=true;({overview,agents,maps,trends,records,matches})[tab](ms)}
+
+const ring=(l,v,c)=>`<div class="tile"><div class="ring" style="--p:${isFinite(v)?v:0};--c:${c}"></div><div><b>${f(v)}%</b><span>${l}</span></div></div>`;
+function overview(ms){const g=agg(ms),rs=ms.map(m=>rrOf(m.id)).filter(v=>v!=null),net=rs.reduce((a,b)=>a+b,0);
+  $('#tiles').innerHTML=ring('Win rate',g.win,'var(--win)')+`<div class="tile"><div><b>${f(g.acs)}</b><span>ACS</span></div></div><div class="tile"><div><b>${f(g.kd,2)}</b><span>K/D</span></div></div><div class="tile"><div><b>${f(g.adr)}</b><span>Damage / round</span></div></div>`+ring('Headshot %',g.hs,'var(--ac2)')+ring('KAST',g.kast,'var(--gold)')+`<div class="tile"><div><b>${g.n}</b><span>Games · ${g.w}W ${g.l}L</span></div></div>`+
+  (rs.length?`<div class="tile"><div><b style="color:var(--${net>=0?'win':'loss'})">${net>0?'+':''}${net}</b><span>Net RR · ${rs.length} tracked games</span></div></div>`:`<div class="tile"><div><b>${hrs(g.time)}</b><span>Playtime</span></div></div>`);
+  mk('cWL','doughnut',{labels:['Wins','Losses','Draws / n.a.'],datasets:[{data:[g.w,g.l,g.dr],backgroundColor:['#34d399','#ff5d6c','#7f8ca3'],borderColor:'#121b27'}]},{opts:{cutout:'68%'}});
+  const cap=v=>Math.max(0,Math.min(100,v||0));
+  mk('cRad','radar',{labels:['ACS','K/D','KAST','Headshot %','Damage/round','First bloods'],datasets:[{label:'Relative index',data:[cap(g.acs/3),cap(g.kd*50),cap(g.kast),cap(g.hs*2),cap(g.adr/2),cap(g.fb/g.n*30)],backgroundColor:'#ff465544',borderColor:'#ff4655',pointBackgroundColor:'#ff4655'}]},
+    {opts:{scales:{r:{min:0,max:100,ticks:{display:false},grid:{color:'#1f2b3d'},angleLines:{color:'#1f2b3d'},pointLabels:{color:'#7f8ca3'}}}}});
+  const rf=ms.slice(0,20).reverse();$('#form').innerHTML='<span class="fl">Oldest</span>'+rf.map((m,i)=>`<div class="dot ${m.win===true?'W':m.win===false?'L':'D'}${rrOf(m.id)==null?' nr':''}${i===rf.length-1?' last':''}" title="${i===rf.length-1?'Latest game · ':''}${esc(m.map)} · ${esc(m.agent)} · ${m.rw}-${m.rl} · ${dstr(m)}${rrOf(m.id)!=null?' · '+(rrOf(m.id)>0?'+':'')+rrOf(m.id)+' RR':''}">${rrOf(m.id)!=null?(rrOf(m.id)>0?'+':'')+rrOf(m.id):m.win===true?'W':m.win===false?'L':'–'}</div>`).join('')+'<span class="fl">Latest</span>';
+  let s=0;const first=ms[0]?.win;for(const m of ms){if(m.win===first&&first!=null)s++;else break}
+  $('#streak').textContent=first==null?'':`Current streak: ${s} ${first?'win':'loss'}${s>1?(first?'s':'es'):''}`;
+  const grp=[['Combat',[['ACS',f(g.acs)],['K/D',f(g.kd,2)],['KAD ratio',f(g.kad,2)],['Damage/round',f(g.adr)],['DDΔ/round',(g.dd>0?'+':'')+f(g.dd,1)],['Kills/round',f(g.kpr,2)],['Headshot %',f(g.hs,1)+'%']]],
+   ['Impact',[['KAST',f(g.kast,1)+'%'],['First bloods',g.fb],['Flawless rounds',g.flaw],['3K',g.k3],['4K',g.k4],['Aces',g.k5]]],
+   ['Totals',[['Games',g.n],['Wins',g.w],['Losses',g.l],['Kills',g.k],['Deaths',g.d],['Assists',g.a],['Playtime',hrs(g.time)]]]];
+  $('#groups').innerHTML=grp.map(([t,r])=>`<h3 style="margin:16px 0 8px">${t}</h3><div class="sg">${r.map(([l,v])=>`<div title="${esc(DEF[l]||l)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`).join('')}
+
+function agents(ms){$('#agentCards').innerHTML=by(ms,'agent').map(([k,a,v])=>`<div class="card"><div class="ag">${aimg(v[0].aid)}<div><h4>${esc(k)}</h4><span class="mute">${a.n} games · ${f(pct(a.n,ms.length))}% pick rate</span></div></div>
+  <div class="wbar"><i style="width:${isFinite(a.win)?a.win:0}%"></i></div><div class="mini"><span><b>${f(a.win)}%</b> win</span><span><b>${f(a.acs)}</b> ACS</span><span><b>${f(a.kd,2)}</b> K/D</span><span><b>${f(a.adr)}</b> ADR</span><span><b>${f(a.hs)}%</b> HS</span></div></div>`).join('')}
+function maps(ms){const r=by(ms,'map');
+  mk('cMap','bar',{labels:r.map(x=>`${x[0]} (${x[1].n})`),datasets:[{label:'Win %',data:r.map(x=>x[1].win),backgroundColor:r.map(x=>x[1].win>=50?'#34d399':'#ff5d6c'),borderRadius:6}]},{opts:{indexAxis:'y',plugins:{legend:{display:false}}},scales:{x:{min:0,max:100,ticks:{color:'#7f8ca3'},grid:{color:'#1f2b3d'}},y:{ticks:{color:'#7f8ca3'},grid:{display:false}}}});
+  $('#mapTbl').innerHTML='<table><tr><th>Map</th><th>Games</th><th>Win %</th><th>ACS</th><th>K/D</th><th>ADR</th></tr>'+r.map(([k,a])=>`<tr><td>${esc(k)}</td><td>${a.n}</td><td>${f(a.win)}%</td><td>${f(a.acs)}</td><td>${f(a.kd,2)}</td><td>${f(a.adr)}</td></tr>`).join('')+'</table>'}
+
+function trends(ms){const o=[...ms].reverse(),lab=o.map(dstr),acs=o.map(m=>m.score/m.rounds),kd=o.map(m=>m.k/Math.max(m.d,1));
+  mk('c1','line',{labels:lab,datasets:[ln(acs,'#2a3a52','Game',1),ln(mavg(acs),'#5ec8ff','Average',3)]});mk('c2','line',{labels:lab,datasets:[ln(kd,'#2a3a52','Game',1),ln(mavg(kd),'#34d399','Average',3)]});
+  const rr=[...(P.rr||[])].reverse().filter(x=>x.tier>=3&&x.rip!=null);$('#cardRank').hidden=$('#cardRR').hidden=!rr.length;
+  if(rr.length){const d=x=>x.t?new Date(x.t).toLocaleDateString():'';
+    mk('c3','line',{labels:rr.map(d),datasets:[ln(rr.map(x=>(x.tier-3)*100+x.rip),'#f5c542','Rank',3)]},{scales:{y:{ticks:{color:'#7f8ca3',callback:v=>TN[Math.floor(v/100)+3]||''},grid:{color:'#1f2b3d'}},x:{ticks:{color:'#7f8ca3',maxTicksLimit:8},grid:{color:'#1f2b3d'}}}});
+    const c=rr.filter(x=>typeof x.rr==='number');mk('c7','bar',{labels:c.map(d),datasets:[{label:'RR',data:c.map(x=>x.rr),backgroundColor:c.map(x=>x.rr>=0?'#34d399':'#ff5d6c'),borderRadius:3}]},{opts:{plugins:{legend:{display:false}}}})}
+  const r=by(ms,'season').sort((a,b)=>sKey(a[0])-sKey(b[0]));
+  mk('c4','bar',{labels:r.map(x=>sLab(x[0])),datasets:[{label:'Win %',data:r.map(x=>x[1].win),backgroundColor:'#34d399',borderRadius:5},{label:'ACS',data:r.map(x=>x[1].acs),backgroundColor:'#5ec8ff',yAxisID:'y2',borderRadius:5}]},{scales:{y:{ticks:{color:'#7f8ca3'},grid:{color:'#1f2b3d'}},y2:{position:'right',ticks:{color:'#7f8ca3'},grid:{display:false}},x:{ticks:{color:'#7f8ca3'},grid:{display:false}}}});
+  const hr=Array(24).fill(0),wd=Array(7).fill(0),day={};ms.forEach(m=>{const d=dt(m);hr[d.getHours()]++;wd[d.getDay()]++;const k=d.toDateString();day[k]=(day[k]||0)+1});
+  mk('c5','bar',{labels:hr.map((_,i)=>i+':00'),datasets:[{label:'Games',data:hr,backgroundColor:'#ff4655',borderRadius:4}]},{opts:{plugins:{legend:{display:false}}}});
+  mk('c6','bar',{labels:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],datasets:[{label:'Games',data:wd,backgroundColor:'#5ec8ff',borderRadius:4}]},{opts:{plugins:{legend:{display:false}}}});
+  const t=new Date();t.setHours(0,0,0,0);const st=new Date(t);st.setDate(st.getDate()-st.getDay()-25*7);let hm='';
+  for(let d=new Date(st);d<=t;d.setDate(d.getDate()+1)){const n=day[d.toDateString()]||0;hm+=`<i class="${n?'a'+Math.min(4,Math.ceil(n/3)):''}" title="${d.toLocaleDateString()}: ${n} game${n===1?'':'s'}"></i>`}$('#heat').innerHTML=hm}
+
+function records(ms){const pick=(fn,mx=true)=>ms.reduce((b,m)=>(mx?fn(m)>fn(b):fn(m)<fn(b))?m:b),o=[...ms].sort((a,b)=>dt(a)-dt(b)),
+  acs=m=>m.score/m.rounds,kd=m=>m.k/Math.max(m.d,1),sub=m=>`${esc(m.map)} · ${esc(m.agent)} · ${dstr(m)} · ${m.rw}-${m.rl}`,g=agg(ms);
+  let best=0,cur=0,bl=0,cl=0;o.forEach(m=>{cur=m.win===true?cur+1:m.win===false?0:cur;best=Math.max(best,cur);cl=m.win===false?cl+1:m.win===true?0:cl;bl=Math.max(bl,cl)});
+  const R=[['Highest ACS',pick(acs),m=>f(acs(m))],['Lowest ACS',pick(acs,false),m=>f(acs(m))],['Most kills',pick(m=>m.k),m=>m.k],['Best K/D',pick(kd),m=>f(kd(m),2)],['Most damage / round',pick(m=>m.dmg/m.rounds),m=>f(m.dmg/m.rounds)],['Most first bloods',pick(m=>m.fb),m=>m.fb],['Best headshot %',pick(m=>pct(m.hs,m.hs+m.bs+m.ls)),m=>f(pct(m.hs,m.hs+m.bs+m.ls))+'%'],['Longest game',pick(m=>m.len),m=>hrs(m.len)],['Oldest game on record',o[0],m=>dstr(m)]];
+  const rm=ms.filter(m=>rrOf(m.id)!=null);if(rm.length){R.push(['Biggest RR gain',pick2(rm,1),m=>'+'+rrOf(m.id)],['Biggest RR loss',pick2(rm,0),m=>rrOf(m.id)])}
+  function pick2(a,mx){return a.reduce((b,m)=>(mx?rrOf(m.id)>rrOf(b.id):rrOf(m.id)<rrOf(b.id))?m:b)}
+  $('#rec').innerHTML=R.map(([l,m,v])=>`<div class="rec"><span>${l}</span><b>${v(m)}</b><small>${sub(m)}</small></div>`).join('')+
+  `<div class="rec"><span>Longest win streak</span><b>${best}</b><small>Longest loss streak: ${bl}</small></div><div class="rec"><span>Total playtime</span><b>${hrs(g.time)}</b><small>${f(g.time/ms.length/6e4)} min average per game</small></div><div class="rec"><span>Games with an ace</span><b>${ms.filter(m=>m.k5>0).length}</b><small>${g.k5} aces in total</small></div>`}
+
+function matches(ms){$('#hist').innerHTML='<table><tr><th>Date</th><th>Result</th><th>Map</th><th>Agent</th><th>Score</th><th>K/D/A</th><th>ACS</th><th>ADR</th><th>HS%</th><th>RR</th><th>Rank</th></tr>'+
+  ms.slice(0,shown).map(m=>`<tr class="mr ${m.win===true?'w':m.win===false?'l':''}" data-id="${esc(m.id)}"><td>${dstr(m)}<br><small class="mute">${esc(mLab(m.mode))}</small></td><td class="res ${m.win===true?'w':m.win===false?'l':''}">${m.win===true?'Win':m.win===false?'Loss':'–'}</td><td>${esc(m.map)}</td><td>${aimg(m.aid)}${esc(m.agent)}</td><td>${m.rw}–${m.rl}</td><td>${m.k}/${m.d}/${m.a}</td><td>${f(m.score/m.rounds)}</td><td>${f(m.dmg/m.rounds)}</td><td>${f(pct(m.hs,m.hs+m.bs+m.ls))}</td><td>${rrPill(rrOf(m.id))}</td><td>${m.mode==='competitive'?bdg(m.tid):''}</td></tr>`).join('')+'</table>';
+  $('#more').hidden=ms.length<=shown}
+$('#hist').onclick=e=>{const r=e.target.closest('tr.mr');if(r)openMatch(r.dataset.id)};
+
+/* full match view */
+const closeM=()=>{$('#modal').hidden=true;document.body.style.overflow=''};$('#mx').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+async function openMatch(id){$('#modal').hidden=false;document.body.style.overflow='hidden';$('#mbody').innerHTML='<div class="empty"><b>Loading match…</b></div>';
+  try{const d=await api(`/api/match?region=${P.account.region}&id=${encodeURIComponent(id)}`);if(!$('#modal').hidden)$('#mbody').innerHTML=matchHTML(d)}
+  catch(e){$('#mbody').innerHTML=`<div class="empty"><b>Couldn't load this match</b><p class="mute">${esc(e.message)}</p></div>`}}
+function matchHTML(d){const me=d.players.find(p=>p.puuid===P.account.puuid),mt=me?.team,mine=d.teams.find(t=>t.id===mt),won=mine?mine.won:null,rr=rrOf(d.id),top=d.players.reduce((b,p)=>p.acs>b.acs?p:b);
+  const teamIds=[...new Set(d.players.map(p=>p.team))].sort((a,b)=>(b===mt)-(a===mt)),comp=d.mode==='competitive';
+  const tl=d.rounds.map((r,i)=>`${i===12||(i>12&&(i-12)%2===0&&i>=24)?'<i class="sep"></i>':''}<i class="${r.w===mt?'W':'L'}" title="Round ${i+1} · ${esc(r.r||'')}"></i>`).join('');
+  const tbl=tid=>{const t=d.teams.find(x=>x.id===tid),ps=d.players.filter(p=>p.team===tid).sort((a,b)=>b.acs-a.acs);
+    return`<div class="mt-team"><h4>${esc(tid)}${t?` <span class="mute">· ${t.rw} rounds</span>`:''}${t&&t.won?' <span class="res w">Winner</span>':''}</h4><div class="sc"><table><tr><th>Player</th>${comp?'<th>Rank</th>':''}<th>ACS</th><th>K</th><th>D</th><th>A</th><th>+/–</th><th>ADR</th><th>HS%</th><th>FB</th></tr>`+
+    ps.map(p=>`<tr class="${p.puuid===P.account.puuid?'me':''}"><td>${p.card?`<img class="pc" src="${art(p.card)}" alt="" onerror="this.style.visibility='hidden'">`:''}${aimg(p.aid)}<span class="pn" data-n="${esc(p.name)}" data-t="${esc(p.tag)}">${esc(p.name)}<span class="mute">#${esc(p.tag)}</span></span>${p===top?'<span class="mvp">MVP</span>':''}</td>${comp?`<td>${bdg(p.tid)}</td>`:''}<td>${f(p.acs)}</td><td>${p.k}</td><td>${p.d}</td><td>${p.a}</td><td style="color:var(--${p.k-p.d>=0?'win':'loss'})">${p.k-p.d>0?'+':''}${p.k-p.d}</td><td>${f(p.adr)}</td><td>${f(p.hs)}</td><td>${p.fb}</td></tr>`).join('')+'</table></div></div>'};
+  return`<div class="mh ${won===true?'w':won===false?'l':''}"><div><div class="big">${mine?`${mine.rw} – ${mine.rl}`:'–'}</div><div class="${won?'res w':'res l'}" style="font-size:18px;margin-top:6px">${won===true?'Victory':won===false?'Defeat':'Match'}</div></div>
+  <div><b style="font-size:20px">${esc(d.map)}</b><div class="mute">${esc(mLab(d.mode))} · ${d.t?new Date(d.t).toLocaleString():''} · ${d.len?tm(d.len):''}</div></div>${rr!=null?`<div style="margin-left:auto;margin-right:40px"><div class="mute">RR</div><div style="font-size:26px;font-weight:800;color:var(--${rr>=0?'win':'loss'})">${rr>0?'+':''}${rr}</div></div>`:''}</div>
+  ${tl?`<div class="tl"><span class="mute" style="margin-right:8px;font-size:12px">ROUNDS</span>${tl}</div>`:''}${teamIds.map(tbl).join('')}`}
+$('#mbody').onclick=e=>{const p=e.target.closest('.pn');if(p){closeM();go(p.dataset.n,p.dataset.t);window.scrollTo({top:0,behavior:'smooth'})}};
+
+const setTh=()=>document.documentElement.style.setProperty('--th',document.querySelector('.top').offsetHeight+'px');addEventListener('resize',setTh);setTh();
+const pre=new URLSearchParams(location.search).get('id');if(pre&&pre.includes('#')){const i=pre.lastIndexOf('#');go(pre.slice(0,i),pre.slice(i+1))}
+</script></body></html>

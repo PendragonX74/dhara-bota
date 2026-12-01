@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lobby Scout</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f1923;--card:#18242f;--line:#2a3846;--tx:#ece8e1;--mu:#8b97a3;--red:#ff4655;--grn:#4ade80;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,Segoe UI,sans-serif;padding:20px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:20px;margin:0;letter-spacing:.08em;text-transform:uppercase}h1 b{color:var(--red)}
+.pill{padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mu)}
+.pill.live{color:var(--grn);border-color:var(--grn)}.pill.stale{opacity:.6}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow-x:auto}
+section>h2{margin:0;padding:12px 16px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.ally>h2{color:var(--grn)}.enemy>h2{color:var(--red)}
+.sum{display:flex;gap:26px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sum div span{display:block;color:var(--mu);font-size:11px;text-transform:uppercase}.sum div b{font-size:17px}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th{color:var(--mu);font-size:11px;text-transform:uppercase;text-align:left;padding:8px 12px;font-weight:600}
+td{padding:8px 12px;border-top:1px solid var(--line);white-space:nowrap}
+.ic{width:28px;height:28px;vertical-align:middle;margin-right:6px;border-radius:4px}
+.nm{font-weight:600}.tg{color:var(--mu);font-weight:400}.me{color:var(--red);font-size:11px;margin-left:6px}
+.mu{color:var(--mu)}.g{color:var(--grn)}.b{color:var(--bad)}
+.f{display:inline-block;width:9px;height:18px;border-radius:2px;margin-right:2px;background:var(--line)}
+.f.w{background:var(--grn)}.f.l{background:var(--bad)}.ag{width:22px;height:22px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.empty{padding:24px 16px;color:var(--mu)}
+</style></head><body>
+<header><h1>Lobby <b>Scout</b></h1><span id="st" class="pill">Connecting…</span><span id="mp" class="mu"></span></header>
+<section class="ally"><h2>Your team</h2><div id="a"></div></section>
+<section class="enemy"><h2>Enemy team</h2><div id="e"></div></section>
+<script>
+let A={agents:{},tiers:{},maps:{}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tierOf=p=>p.stats?.rank?.tier??p.tier??0;
+const num=(v,d=2)=>v==null?"–":v.toFixed(d);
+const col=(v,hi,lo,t)=>v==null?"mu":v>=hi?"g":v<lo?"b":"";
+const tier=(t,x="")=>{if(t==null)return "–";const r=A.tiers[t];if(!r)return t===0?"Unrated"+x:"–";return (r.icon?`<img class="ic" src="${r.icon}">`:"")+(t===0?"Unrated":r.name)+x};
+function row(p){
+  const ag=A.agents[p.agent_id],ai=ag?`<img class="ic" src="${ag.icon}" title="${esc(ag.name)}">`:"";
+  if(p.hidden)return `<tr><td>${ai}</td><td class="mu"><i>Hidden player</i></td><td colspan="9" class="mu">–</td></tr>`;
+  const s=p.stats,r=s?.recent,ld=!s||s.state==="loading";
+  const rk=s?.rank,rr=rk?.rr!=null?` <span class="mu">${rk.rr}RR</span>`:"",pl=rk?.place?` <span class="mu">#${rk.place}</span>`:"";
+  const c=(v,t,f)=>ld?`<td class="mu">…</td>`:`<td class="${t?col(v,...t):''}">${v==null?"–":f(v)}</td>`;
+  return `<tr><td>${ai}${ag?"":""}</td>
+  <td><span class="nm">${esc(p.name||"Unknown")}</span><span class="tg">#${esc(p.tag||"")}</span>${p.me?'<span class="me">YOU</span>':""}<div class="mu">${p.level?"Lvl "+p.level:""}</div></td>
+  <td>${ld&&!p.tier?"…":tier(tierOf(p),rr+pl)}</td><td>${s?.peak?tier(s.peak.tier,` <span class="mu">${esc(s.peak.season||"")}</span>`):ld?"…":"–"}</td>
+  ${c(r?.kd,[1.2,.9],v=>v.toFixed(2))}${c(r?.acs,[250,180],v=>Math.round(v))}${c(r?.hs,[25,15],v=>v.toFixed(0)+"%")}
+  ${c(r?.kast,[75,65],v=>v.toFixed(0)+"%")}${c(r?.wr,[55,45],v=>v.toFixed(0)+"%")}
+  <td>${r?r.form.map(([w,m])=>`<span class="f ${w===true?"w":w===false?"l":""}" title="${esc(m)}"></span>`).join(""):s?.state==="error"?`<span class="b">${esc(s.msg)}</span>`:ld?"…":'<span class="mu">no recent games</span>'}</td>
+  <td>${(r?.agents||[]).map(a=>A.agents[a.aid?.toLowerCase()]?`<img class="ag" src="${A.agents[a.aid.toLowerCase()].icon}" title="${esc(a.name)} ×${a.n}">`:"").join("")}</td></tr>`;
+}
+function summary(ps){
+  const v=ps.filter(p=>!p.hidden),ts=v.map(tierOf).filter(t=>t>2),rs=v.map(p=>p.stats?.recent).filter(Boolean);
+  const av=k=>rs.length?rs.reduce((a,r)=>a+(r[k]||0),0)/rs.length:null;
+  const at=ts.length?Math.round(ts.reduce((a,b)=>a+b)/ts.length):0;
+  const hid=ps.length-v.length;
+  return `<div class="sum"><div><span>Avg rank</span><b>${at?tier(at):"–"}</b></div><div><span>Avg K/D</span><b>${num(av("kd"))}</b></div>
+  <div><span>Avg ACS</span><b>${av("acs")==null?"–":Math.round(av("acs"))}</b></div><div><span>Avg HS%</span><b>${av("hs")==null?"–":av("hs").toFixed(0)+"%"}</b></div>
+  <div><span>Avg win rate</span><b>${av("wr")==null?"–":av("wr").toFixed(0)+"%"}</b></div>${hid?`<div><span>Hidden</span><b>${hid}</b></div>`:""}</div>`;
+}
+function team(ps,empty){
+  if(!ps.length)return `<div class="empty">${empty}</div>`;
+  ps=[...ps].sort((a,b)=>tierOf(b)-tierOf(a)||(b.stats?.recent?.acs||0)-(a.stats?.recent?.acs||0));
+  return summary(ps)+`<table><tr><th></th><th>Player</th><th>Rank</th><th>Peak</th><th>K/D</th><th>ACS</th><th>HS%</th><th>KAST</th><th>Win%</th><th>Last 10 games</th><th>Top agents</th></tr>${ps.map(row).join("")}</table>`;
+}
+async function tick(){
+  try{
+    if(!Object.keys(A.agents).length)A=await (await fetch("/api/assets")).json();
+    const s=await (await fetch("/api/state")).json(),st=document.getElementById("st");
+    const live=s.status==="live",has=s.players.length>0;
+    st.className="pill "+(live?"live":has?"stale":"");
+    st.textContent=live?s.stage:s.status==="waiting"?(has?"Match over – waiting for next lobby…":"Waiting for agent select…"):"Waiting for Riot client / Valorant…";
+    const mp=A.maps[s.map_id];document.getElementById("mp").textContent=has?[mp,s.queue].filter(Boolean).join(" · "):"";
+    document.getElementById("a").innerHTML=team(s.players.filter(p=>p.ally),"Waiting for a lobby…");
+    document.getElementById("e").innerHTML=team(s.players.filter(p=>!p.ally),"Enemy team is added once the match starts (agent select only shows your team).");
+  }catch(e){document.getElementById("st").textContent="Scout server not reachable";}
+}
+tick();setInterval(tick,2000);
+</script></body></html>
