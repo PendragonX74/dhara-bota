@@ -951,7 +951,7 @@ function dodgeTag(a){
   const d=a&&a.dodge;if(!d||d.level!=='dodge')return '';
   return `<div class="dg">${WARN}Dodge<div class="pop">${d.reasons.map(r=>`<div>${esc(r)}</div>`).join('')}<div><i>Risk ${d.risk}/100 · enemy team not visible yet · dodging costs RR</i></div></div></div>`}
 /* The helper on the PC pushes the lobby to the server; this page long-polls it with the saved code. */
-let liveTok=0,liveAC=null,liveV=0,liveErr=0,MEMCODE='',DEMO=false;
+let liveTok=0,liveAC=null,liveV=0,liveErr=0,liveGone=0,MEMCODE='',DEMO=false;
 function getCode(){try{return localStorage.getItem('dh_code')||MEMCODE}catch(e){return MEMCODE}}
 const fmtCode=c=>c.replace(/^(.{4})(.+)$/,'$1-$2'),cleanCode=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const syncHomeBtn=()=>{const b=$('#hLive');if(b)b.textContent=getCode()?'Open live match':'Link live match'};
@@ -960,17 +960,20 @@ function liveView(){const c=getCode();$('#lvSetup').hidden=!!c;$('#lvMain').hidd
 function setBar(on){$('#lvBar').classList.toggle('on',!!on);$('#lvBarTx').textContent=on?'Helper online':'Helper offline · is Dhara Bota running on your PC?'}
 function liveStop(){liveTok++;if(liveAC)liveAC.abort()}
 async function liveStart(){
-  liveStop();if(DEMO)return;const tok=liveTok,code=getCode();if(!code||document.hidden||page!=='live')return;liveV=0;liveErr=0;
+  liveStop();if(DEMO)return;const tok=liveTok,code=getCode();if(!code||document.hidden||page!=='live')return;liveV=0;liveErr=0;liveGone=0;
   while(tok===liveTok){
     try{
       if(!Object.keys(LA.agents).length){try{LA=await api('/api/live/assets')}catch(e){}}
       liveAC=new AbortController();
       const s=await api(`/api/live?code=${code}&v=${liveV}&wait=20`,{signal:liveAC.signal});
-      if(tok!==liveTok)return;liveErr=0;setBar(s.online);
+      if(tok!==liveTok)return;liveErr=0;liveGone=0;setBar(s.online);
       if(!s.same){liveV=s.v;LS=s;$('#liveDot').className=s.status==='live'?'on':'';renderLive(s)}
     }catch(e){
       if(tok!==liveTok)return;
-      if(e.message==='Code not found'){unlink('That code is not active any more. Start the helper and enter its code again.');return}
+      if(e.message==='Code not found'){        /* the server may have restarted: the helper re-creates the session within ~30 s */
+        if(!liveGone)liveGone=Date.now();
+        if(Date.now()-liveGone>90000){unlink('That code is not active any more. Start the helper and enter its code again.');return}
+        $('#lvSt').textContent='Reconnecting to helper…';await sleep(5000);continue}
       liveErr++;$('#lvSt').textContent='Connection problem · retrying…';await sleep(Math.min(15000,2000*liveErr))}}}
 function unlink(msg){liveStop();MEMCODE='';try{localStorage.removeItem('dh_code')}catch(e){}
   LS=null;lastSig='';liveV=0;$('#liveDot').className='';for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvSide','lvRounds','lvMapName','lvMap'])$('#'+id).innerHTML='';

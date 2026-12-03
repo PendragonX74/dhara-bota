@@ -208,8 +208,12 @@ async def _enrich(p, region, scope, key):
                 hs=100 * sum(r["hs"] for r in rows) / shots if shots else 0, kast=100 * sum(r["kast"] for r in rows) / n,
                 wr=100 * sum(wl) / len(wl) if wl else None, form=[[r["win"], r["mode"]] for r in rows],
                 agents=sorted(ag.values(), key=lambda a: -a["n"])[:3])
-        if ms != 200 and xs != 200:
-            out = {"state": "error", "t": time.time() - 540, "msg": f"HenrikDev {ms or xs}"}   # retry in ~60s
+        if xs != 200:                                   # recent games failed: keep the rank and peak we did get
+            out["state"] = "error"
+            if xs == 404:                               # HenrikDev does not know this name: no point retrying soon
+                out["msg"] = "stats not found"
+            else:
+                out["msg"], out["t"] = f"HenrikDev {xs or ms}", time.time() - 540     # retry in ~60s
     except Exception as e:
         print("[enrich]", repr(e))
         out = {"state": "error", "t": time.time() - 540, "msg": "failed"}

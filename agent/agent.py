@@ -313,7 +313,7 @@ def sync_loop(secret, icon, stop):
                 wait = 10 if snap["status"] == "no_client" else 3 if snap["status"] == "live" else 5
                 sig = json.dumps({k: v for k, v in snap.items() if k != "phase_s"}, sort_keys=True)
                 if sig != sent or now - last_push >= HEARTBEAT:
-                    res = push(snap if sig != sent else None)
+                    res = push(snap)                         # heartbeats carry the full lobby too (about 3 KB)
                     if res is not None:
                         last_push = now
                         sent = sig
