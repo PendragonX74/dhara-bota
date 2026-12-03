@@ -1,6 +1,7 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
 import asyncio, time
 from pathlib import Path
+import aiohttp
 from datetime import datetime
 from dotenv import load_dotenv
 load_dotenv()
@@ -49,7 +50,14 @@ def parse(m, puuid):
         fb += bool(ks) and ks[0]["killer"]["puuid"] == puuid
         flaw += rd.get("winning_team") == team and not any(k["victim"]["puuid"] in mates for k in ks)
         k3 += mk == 3; k4 += mk == 4; k5 += mk >= 5
-    return dict(id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
+    ppl = [[p["puuid"], p.get("name"), p.get("tag"), p["team_id"] == team, (p.get("agent") or {}).get("id")]
+           for p in m["players"] if p["puuid"] != puuid]
+    wp = {}
+    for k in m.get("kills", []):
+        if k["killer"]["puuid"] == puuid:
+            w = (k.get("weapon") or {}).get("name") or "Ability"
+            wp[w] = wp.get(w, 0) + 1
+    return dict(ppl=ppl, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
                 map=(md.get("map") or {}).get("name"), agent=(me.get("agent") or {}).get("name"),
                 season=(md.get("season") or {}).get("short"), tier=(me.get("tier") or {}).get("name"), tid=(me.get("tier") or {}).get("id"),
                 win=None if rw == rl else bool(mine.get("won")), rw=rw, rl=rl, rounds=len(rounds) or rw + rl or 1, mode=q, aid=(me.get("agent") or {}).get("id"),
@@ -130,3 +138,54 @@ async def matches(region: str, name: str, tag: str, puuid: str, start: int = 0, 
 @app.get("/")
 async def index():
     return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+# ---------------------------------------------------------------- extras for the new frontend
+VAPI = "https://valorant-api.com/v1"
+
+async def vapi(path):
+    """Public valorant-api.com (no key needed). Returns (status, json) like henrik._get."""
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as s:
+            async with s.get(VAPI + path) as r:
+                return r.status, await r.json(content_type=None)
+    except Exception:
+        return 0, {}
+
+def _season(items):
+    now = time.time() * 1000
+    byid = {x["uuid"]: x for x in items}
+    for x in items:
+        if "Act" not in (x.get("type") or ""): continue
+        a, b = _ms(x.get("startTime")), _ms(x.get("endTime"))
+        if a and b and a <= now < b:
+            ep = byid.get(x.get("parentUuid"), {}).get("displayName")
+            lab = " ".join(filter(None, [(ep or "").title(), (x.get("displayName") or "").title()]))
+            return dict(start=x["startTime"], end=x["endTime"], label=lab or "Current act")
+    return dict(start=None, end=None, label="Current act")
+
+@app.get("/api/season")
+async def season():
+    return await cached("season", 3600, lambda: vapi("/seasons"), _season)
+
+@app.get("/api/live/assets")
+async def live_assets():
+    async def build():
+        ag, mp, tr = await asyncio.gather(vapi("/agents?isPlayableCharacter=true"), vapi("/maps"), vapi("/competitivetiers"))
+        if 200 not in (ag[0], mp[0], tr[0]): return 502, {}
+        agents = {a["uuid"]: dict(name=a["displayName"], role=(a.get("role") or {}).get("displayName"),
+                                  role_icon=(a.get("role") or {}).get("displayIcon")) for a in ag[1]["data"]}
+        maps = {}
+        for m in mp[1]["data"]:
+            v = dict(name=m["displayName"], splash=m.get("splash"))
+            maps[m["uuid"]] = v
+            if m.get("mapUrl"): maps[m["mapUrl"]] = v
+        tiers = {t["tier"]: dict(name=t["tierName"].title(), icon=t.get("smallIcon") or t.get("largeIcon"))
+                 for t in tr[1]["data"][-1]["tiers"] if t.get("tierName")}
+        return 200, {"data": dict(agents=agents, maps=maps, tiers=tiers)}
+    return await cached("live_assets", 86400, build)
+
+@app.get("/api/live")
+async def live():
+    """The live tracker reads the Riot client running on the player's own PC, so it only works when
+    this app runs locally. On a public host there is nothing to read, so report 'no client'."""
+    return dict(status="no_client", stage=None, queue=None, map_id=None, score=None, players=[], analysis=None)
