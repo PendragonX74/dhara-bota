@@ -352,6 +352,26 @@ html,body{max-width:100%;overflow-x:hidden}
  .hbig{font-size:25px!important}
 }
 #logoHome{cursor:pointer;user-select:none}#logoHome:hover b{filter:brightness(1.2)}#logoHome:focus-visible{outline:2px solid var(--ac2);outline-offset:4px;border-radius:6px}
+
+/* ===== 2.0 ===== */
+body{background:var(--bg)!important}
+.card,.tile{background:var(--card)!important;border-radius:14px!important}
+.hero{border-radius:22px;min-height:250px}.hagent{position:absolute;right:-2%;bottom:0;height:118%;z-index:1;pointer-events:none;opacity:.95;-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%)}
+.hin{z-index:2}.ranks{display:block}
+.rkw{display:flex;align-items:center;gap:16px;background:#0b121acc;border:1px solid #ffffff1a;border-radius:18px;padding:14px 20px 14px 14px;backdrop-filter:blur(8px)}
+.rring{position:relative;width:104px;height:104px;flex:none}.rring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.rring .bdg{position:absolute;inset:16px;width:72px;height:72px}
+.rkt small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.rkt b{display:block;font-size:22px;line-height:1.2}.rkt .rr2{font-size:13px;color:var(--mute)}
+.peak{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--mute)}.peak .bdg{width:20px;height:20px}
+.up{color:var(--win)}.dn{color:var(--loss)}
+.rf{margin-left:auto;align-self:flex-start;background:#ffffff12;border:1px solid #ffffff1f;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700}.rf:hover{background:#ffffff22}
+.dot{background:var(--c)!important;color:#0b121a!important;border:0!important;box-shadow:none!important;font-weight:800;border-radius:5px}.dot.W{--c:#34d399}.dot.L{--c:#ff5d6c}.dot.D{--c:#7f8ca3}.dot.nr{opacity:.8}
+.tile em{display:inline-block;font-style:normal;font-size:12px;font-weight:700;margin-top:3px}.tile em small{color:var(--mute);font-weight:500}
+.sc2{display:flex;align-items:center;gap:18px}.big{--p:0;--c:var(--win);position:relative;width:118px;height:118px;border-radius:50%;flex:none;background:conic-gradient(var(--c) calc(var(--p)*1%),#ffffff14 0);display:grid;place-items:center}
+.big:before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card)}.big b{position:relative;font-size:34px;letter-spacing:-.02em}
+.sig{margin:12px 0}.sig div{display:flex;justify-content:space-between;font-size:13px}.sig i{display:block;height:6px;border-radius:6px;background:#ffffff14;margin-top:5px;overflow:hidden}.sig u{display:block;height:100%;border-radius:6px;background:var(--c)}
+.pbars{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:14px}.pbars i{flex:1;border-radius:2px;background:var(--ac2);min-height:3px}
+.vs{display:flex;align-items:center;justify-content:space-around;gap:10px;text-align:center}.vs .bdg{width:76px;height:76px}.vs small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.vs b{display:block;font-size:17px}
+.note{font-size:12px;color:var(--mute);margin:12px 0 0}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -366,12 +386,13 @@ html,body{max-width:100%;overflow-x:hidden}
 <div id="main" hidden>
  <div class="hero" id="hero"></div>
  <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="season"></select><select id="agentSel"></select></div></div>
- <div class="tabs" id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="agents">Agents</button><button data-t="maps">Maps</button><button data-t="trends">Trends</button><button data-t="people">People</button><button data-t="records">Records</button><button data-t="matches">Matches</button></div>
+ <div class="tabs" id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="insights">Insights</button><button data-t="agents">Agents</button><button data-t="maps">Maps</button><button data-t="trends">Trends</button><button data-t="people">People</button><button data-t="records">Records</button><button data-t="matches">Matches</button></div>
  <div class="card empty" id="empty" hidden></div>
  <div data-p="overview"><div class="tiles" id="tiles"></div>
   <div class="g g2 mt"><div class="card"><h3>Results</h3><div class="ch sm"><canvas id="cWL"></canvas></div></div><div class="card"><h3>Playstyle profile</h3><div class="ch sm"><canvas id="cRad"></canvas></div></div></div>
   <div class="card mt"><h3>Recent form · last 20 games</h3><div class="dots" id="form"></div><p class="mute" id="streak" style="margin:12px 0 0"></p></div>
   <div class="card mt"><h3>All stats · hover for definitions</h3><div id="groups"></div></div></div>
+ <div data-p="insights" hidden><div class="g g3" id="insights"></div></div>
  <div data-p="agents" hidden><div class="g g3" id="agentCards"></div></div>
  <div data-p="maps" hidden><div class="g g2"><div class="card"><h3>Win rate by map</h3><div class="ch" style="height:330px"><canvas id="cMap"></canvas></div></div><div class="card"><h3>Map details</h3><div class="sc" id="mapTbl"></div></div></div></div>
  <div data-p="trends" hidden><div class="g g2">
@@ -458,15 +479,16 @@ async function search(name,tag){reset();const my=token;$('#landing').hidden=true
   if(my!==token)return;if(!ALL.some(m=>grp(m.mode)===S.mode))S.mode='all';filters();renderActive();prog(1);setTimeout(()=>prog(0),600);
   if($('#msg').className!=='warn'){const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}}
 
-function rankBox(label,tid,name,rr,delta,season){const c=tc(name),col=`style="color:${c}"`;
-  return`<div class="rk">${bdg(tid,'largeicon')}<div><small>${label}</small><b ${col}>${esc(name||'Unranked')}</b>${rr!=null?`<div class="mute">${rr} RR</div><div class="rrbar" ${col}><i style="width:${Math.min(100,rr)}%"></i></div>`:`<div class="mute">${season?esc(sLab(season)):''}</div>`}</div></div>`}
-function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_rank||{},w=a.card?.wide,l=a.card?.large||a.card?.small;
-  $('#hero').innerHTML=`<div class="banner" ${w?`style="background-image:url('${esc(w)}')"`:''}></div><div class="hin">${l?`<img class="portrait" src="${esc(l)}" alt="">`:''}
-  <div class="who"><div class="pills"><span class="pill r">${esc(String(a.region).toUpperCase())}</span><span class="pill">Level ${esc(a.account_level)}</span></div>
+function mainAgent(){const o={};ALL.forEach(m=>{if(m.aid)(o[m.aid]??={n:0,name:m.agent}).n++});const e=Object.entries(o).sort((x,y)=>y[1].n-x[1].n)[0];return e?{id:e[0],name:e[1].name,share:100*e[1].n/ALL.length}:null}
+function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_rank||{},w=a.card?.wide,l=a.card?.large||a.card?.small,ag=mainAgent(),col=tc(c.currenttierpatched),rr=c.ranking_in_tier,d=c.mmr_change_to_last_game,C=2*Math.PI*52;
+  $('#hero').innerHTML=`<div class="banner" ${w?`style="background-image:url('${esc(w)}')"`:''}></div>${ag?`<img class="hagent" src="https://media.valorant-api.com/agents/${esc(ag.id)}/fullportrait.png" alt="" onerror="this.remove()">`:''}<div class="hin">${l?`<img class="portrait" src="${esc(l)}" alt="">`:''}
+  <div class="who"><div class="pills"><span class="pill r">${esc(String(a.region).toUpperCase())}</span><span class="pill">Level ${esc(a.account_level)}</span>${ag?`<span class="pill">Main · ${esc(ag.name)} · ${f(ag.share)}%</span>`:''}<button class="rf" onclick="search(P.account.name,P.account.tag)">↻ Refresh</button></div>
   <h1>${esc(a.name)}<span>#${esc(a.tag)}</span></h1></div>
-  <div class="ranks">${rankBox('Current rank',c.currenttier,c.currenttierpatched,c.ranking_in_tier,c.mmr_change_to_last_game)}${rankBox('Peak rank',h.tier,h.patched_tier,null,null,h.season)}</div></div>`}
+  <div class="ranks"><div class="rkw"><div class="rring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1f" stroke-width="7"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(100,rr||0)/100)}"/></svg>${bdg(c.currenttier,'largeicon')}</div>
+  <div class="rkt"><small>Current rank</small><b style="color:${col}">${esc(c.currenttierpatched||'Unranked')}</b>${rr!=null?`<div class="rr2">${rr} RR${d?` · <span class="${d>0?'up':'dn'}">${d>0?'▲ +':'▼ '}${d}</span>`:''}</div>`:''}
+  ${h.tier?`<div class="peak">${bdg(h.tier)}Peak ${esc(h.patched_tier)}${h.season?' · '+esc(sLab(h.season)):''}</div>`:''}</div></div></div></div>`}
 
-function filters(){const cnt={};ALL.forEach(m=>cnt[grp(m.mode)]=(cnt[grp(m.mode)]||0)+1);
+function filters(){if(P)hero();const cnt={};ALL.forEach(m=>cnt[grp(m.mode)]=(cnt[grp(m.mode)]||0)+1);
   $('#modes').innerHTML=`<button class="chip ${S.mode==='all'?'on':''}" data-m="all">All modes<small>${ALL.length}</small></button>`+Object.entries(cnt).sort((a,b)=>(a[0]==='other')-(b[0]==='other')||b[1]-a[1]).map(([k,n])=>`<button class="chip ${S.mode===k?'on':''}" data-m="${esc(k)}">${esc(mLab(k))}<small>${n}</small></button>`).join('');
   const base=ALL.filter(m=>S.mode==='all'||grp(m.mode)===S.mode),ss=[...new Set(base.map(m=>m.season))].sort((a,b)=>sKey(b)-sKey(a));
   $('#season').innerHTML='<option value="all">All acts</option>'+ss.map(s=>`<option value="${esc(s)}">${esc(sLab(s))}</option>`).join('');if(!ss.includes(S.season))S.season='all';$('#season').value=S.season;
@@ -490,7 +512,7 @@ const ln=(d,c,l,w=2)=>({label:l,data:d,borderColor:c,pointRadius:0,borderWidth:w
 
 function renderActive(){const ms=view(),empty=$('#empty');document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==tab||!ms.length);
   if(!ms.length){empty.hidden=false;const w=$('#bar i').style.width;empty.innerHTML=(w!=='0%'&&w!=='100%')?'<b>Loading…</b>':`<b>No games to show</b><p class="mute">${ALL.length?'Nothing matches these filters. Try another mode, act or agent.':'No match history is stored for this player. They may be new, inactive, or not tracked by the data provider yet.'}</p>`;return}
-  empty.hidden=true;({overview,agents,maps,trends,records,matches,people})[tab](ms)}
+  empty.hidden=true;({overview,insights,agents,maps,trends,records,matches,people})[tab](ms)}
 
 const ring=(l,v,c)=>`<div class="tile"><div class="ring" style="--p:${isFinite(v)?v:0};--c:${c}"></div><div><b>${f(v)}%</b><span>${l}</span></div></div>`;
 function overview(ms){const g=agg(ms),rs=ms.map(m=>rrOf(m.id)).filter(v=>v!=null),net=rs.reduce((a,b)=>a+b,0);
@@ -506,8 +528,27 @@ function overview(ms){const g=agg(ms),rs=ms.map(m=>rrOf(m.id)).filter(v=>v!=null
   const grp=[['Combat',[['ACS',f(g.acs)],['K/D',f(g.kd,2)],['KAD ratio',f(g.kad,2)],['Damage/round',f(g.adr)],['DDΔ/round',(g.dd>0?'+':'')+f(g.dd,1)],['Kills/round',f(g.kpr,2)],['Headshot %',f(g.hs,1)+'%']]],
    ['Impact',[['KAST',f(g.kast,1)+'%'],['First bloods',g.fb],['Flawless rounds',g.flaw],['3K',g.k3],['4K',g.k4],['Aces',g.k5]]],
    ['Totals',[['Games',g.n],['Wins',g.w],['Losses',g.l],['Kills',g.k],['Deaths',g.d],['Assists',g.a],['Playtime',hrs(g.time)]]]];
-  $('#groups').innerHTML=grp.map(([t,r])=>`<h3 style="margin:16px 0 8px">${t}</h3><div class="sg">${r.map(([l,v])=>`<div title="${esc(DEF[l]||l)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`).join('')}
+  $('#groups').innerHTML=grp.map(([t,r])=>`<h3 style="margin:16px 0 8px">${t}</h3><div class="sg">${r.map(([l,v])=>`<div title="${esc(DEF[l]||l)}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`).join('');deltas(ms)}
 
+
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,isFinite(v)?v:0)),med=a=>{const x=[...a].sort((p,q)=>p-q),i=x.length>>1;return x.length?x.length%2?x[i]:(x[i-1]+x[i])/2:0};
+const perf=g=>clamp(.3*g.acs/3.2+.2*g.kd*55+.2*g.kast+.15*g.adr/1.8+.1*(g.fb/g.R*800)+.05*(isFinite(g.win)?g.win:50));
+function deltas(ms){if(ms.length<15)return;const rc=agg(ms.slice(0,10)),pv=agg(ms.slice(10,30));
+  const M={'ACS':[x=>x.acs,1,0,''],'K/D':[x=>x.kd,1,2,''],'Damage / round':[x=>x.adr,1,1,''],'Win rate':[x=>x.win,1,1,'%'],'Headshot %':[x=>x.hs,1,1,'%'],'KAST':[x=>x.kast,1,1,'%']};
+  document.querySelectorAll('#tiles .tile').forEach(t=>{const k=Object.keys(M).find(k=>t.querySelector('span')?.textContent.startsWith(k));if(!k)return;const [fn,,dp,u]=M[k],d=fn(rc)-fn(pv);if(!isFinite(d))return;
+    t.querySelector('div:last-child').insertAdjacentHTML('beforeend',`<em class="${d>=0?'up':'dn'}">${d>=0?'▲ +':'▼ '}${f(d,dp)}${u} <small>last 10 vs prior</small></em>`)})}
+function insights(ms){const g=agg(ms),c=(P.mmr||{}).current_data||{},ps=perf(g),gm=ms.filter(m=>m.rounds>=8),
+  want=Math.round(3+clamp((ps-45)/43,0,1)*24),cur=c.currenttier||0,diff=want-cur;
+  const bars=[...gm.slice(0,30)].reverse().map(m=>perf(agg([m])));
+  const hsG=gm.map(m=>100*m.hs/Math.max(1,m.hs+m.bs+m.ls)),acs=gm.map(m=>m.score/m.rounds),md=med(acs),mad=med(acs.map(v=>Math.abs(v-md)))||1,z=(Math.max(0,...acs)-md)/(1.4826*mad),
+  mean=acs.reduce((a,b)=>a+b,0)/Math.max(1,acs.length),cv=Math.sqrt(acs.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,acs.length))/(mean||1),hot=hsG.filter(v=>v>=55).length/Math.max(1,hsG.length);
+  const sig=[['Headshot plausibility',100-clamp((g.hs-32)*3.2),f(g.hs,1)+'% career'],['Peak-game outlier',100-clamp((z-3)*25),`best game ${f(z,1)}σ above median`],['Extreme-aim games',100-clamp(hot*300),f(hot*100)+'% of games ≥55% HS'],['Steadiness',mean>260&&cv<.15?100-clamp((.15-cv)*600):100,`ACS variance ${f(cv*100)}%`]],
+  fair=gm.length<8?NaN:sig.reduce((a,s)=>a+s[1],0)/sig.length,vd=!isFinite(fair)?['Not enough games','var(--mute)']:fair>=85?['Clean','var(--win)']:fair>=65?['Worth a look','var(--gold)']:['Anomalous','var(--loss)'];
+  const T=n=>TN[n]||'Unranked';
+  $('#insights').innerHTML=`<div class="card"><h3>Performance score</h3><div class="sc2"><div class="big" style="--p:${ps};--c:var(--ac2)"><b>${f(ps)}</b></div><div class="mute">Blend of ACS, K/D, KAST, damage, opening duels and win rate over ${g.n} games.</div></div><div class="pbars" title="Per-game score, oldest to latest">${bars.map(v=>`<i style="height:${Math.max(4,v)}%"></i>`).join('')}</div></div>
+  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">Heuristic estimate from your stats in the current filter. It ignores teammates and matchmaking, so treat it as direction, not verdict.</p></div>
+  <div class="card"><h3>ARBITER · fair-play</h3><div class="sc2"><div class="big" style="--p:${isFinite(fair)?fair:0};--c:${vd[1]}"><b>${isFinite(fair)?f(fair):'–'}</b></div><div><b style="color:${vd[1]};font-size:20px">${vd[0]}</b><div class="mute">Statistical anomaly check</div></div></div>
+  ${sig.map(([l,v,t])=>`<div class="sig" style="--c:${v>=85?'var(--win)':v>=65?'var(--gold)':'var(--loss)'}"><div><span>${l}</span><span class="mute">${esc(t)}</span></div><i><u style="width:${v}%"></u></i></div>`).join('')}<p class="note">Signals only. High skill is not cheating, and this is no accusation.</p></div>`}
 function agents(ms){$('#agentCards').innerHTML=by(ms,'agent').map(([k,a,v])=>`<div class="card"><div class="ag">${aimg(v[0].aid)}<div><h4>${esc(k)}</h4><span class="mute">${a.n} games · ${f(pct(a.n,ms.length))}% pick rate</span></div></div>
   <div class="wbar"><i style="width:${isFinite(a.win)?a.win:0}%"></i></div><div class="mini"><span><b>${f(a.win)}%</b> win</span><span><b>${f(a.acs)}</b> ACS</span><span><b>${f(a.kd,2)}</b> K/D</span><span><b>${f(a.adr)}</b> ADR</span><span><b>${f(a.hs)}%</b> HS</span></div></div>`).join('')}
 function maps(ms){const r=by(ms,'map');
@@ -677,7 +718,7 @@ function homeShell(){const el=$('#homeInfo');if(!el||el.dataset.ok)return;el.dat
   <section class="hc"><h6>Act clock</h6><div id="hClock" class="hbig">…</div><small id="hSub" class="mute"></small><div id="hDays" class="days"></div><small id="hPct" class="mute"></small></section>
   <section class="hc"><h6>Your game</h6><div id="hGame" class="hbig sm">Checking…</div><small id="hGameSub" class="mute"></small><button type="button" class="hbtn" id="hLive">Open Live</button></section>
   <section class="hc"><h6>Last lookup</h6>${r?`<div class="hlast rc" data-n="${esc(r.name)}" data-t="${esc(r.tag)}">${r.card?`<img src="${art(r.card)}" alt="">`:''}<div><b>${esc(r.name)}<span class="mute"> #${esc(r.tag)}</span></b><small class="mute">${esc(String(r.region||'').toUpperCase())}</small></div>${bdg(r.tid)}</div>`:'<div class="hbig sm">No one yet</div><small class="mute">Search a player and they show up here.</small>'}</section></div>
-  <section class="hc wide"><h6>Competitive ranks</h6><div id="hRanks" class="hr"><span class="mute">Loading ranks…</span></div></section>`;
+  `;
   if(LOCAL)$('#hLive').onclick=()=>showPage('live');
   else{const b=$('#hLive');b.textContent='Get the desktop app';b.onclick=()=>window.open(DL_URL,'_blank','noopener')}}
 function homeClock(){if(!SEA||!SEA.start)return;const a=Date.parse(SEA.start),b=Date.parse(SEA.end),n=Date.now(),left=Math.max(0,b-n);
@@ -695,5 +736,5 @@ function homeRanks(){const t=LA.tiers,el=$('#hRanks');if(!el||!t||!Object.keys(t
   const ids=Object.keys(t).map(Number).filter(n=>n>=3).sort((a,b)=>a-b);
   el.innerHTML=ids.map(i=>`<div class="hrk" style="--c:${tc(t[i].name)}">${t[i].icon?`<img src="${t[i].icon}" alt="" loading="lazy">`:''}<span>${esc(t[i].name)}</span></div>`).join('');return true}
 (async()=>{homeShell();try{SEA=await api('/api/season');homeClock()}catch(e){$('#hClock').textContent='n/a';$('#hSub').textContent='Season data unavailable'}
-  homeGame();setInterval(homeClock,30000);setInterval(homeGame,3000);const iv=setInterval(()=>{if(homeRanks())clearInterval(iv)},1500)})();
+  homeGame();setInterval(homeClock,30000);setInterval(homeGame,3000);})();
 </script></body></html>
