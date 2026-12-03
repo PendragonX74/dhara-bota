@@ -93,7 +93,7 @@ td .aimg{width:26px;height:26px;border-radius:7px;vertical-align:middle;margin-r
 
 /* ===== Live tab v3 ===== */
 #pgLive{max-width:none;padding:0 32px 60px}
-.lvhero{position:relative;margin:0 -32px 8px;height:250px;display:flex;justify-content:center;align-items:center;text-align:center}
+.lvhero{position:relative;margin:0 -32px 8px;min-height:250px;display:flex;justify-content:center;align-items:center;text-align:center}
 .lvbg{position:absolute;inset:0;background:#0e1621 center 40%/cover;opacity:0;transition:opacity .6s;-webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.85) 40%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.85) 40%,transparent 100%)}
 .lvbg[style*="url"]{opacity:1}
 .lvbg:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 45%,rgba(8,13,20,.72),rgba(8,13,20,.25) 70%),linear-gradient(90deg,rgba(11,18,26,.55),transparent 30%,transparent 70%,rgba(11,18,26,.55))}
@@ -103,6 +103,15 @@ td .aimg{width:26px;height:26px;border-radius:7px;vertical-align:middle;margin-r
 .lvq{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#d5dbe6;text-shadow:0 2px 12px #000}.lvq:empty{display:none}
 #lvScore{font-size:22px;font-weight:800;margin-top:4px;text-shadow:0 2px 12px #000}#lvScore:empty{display:none}
 #lvWin{width:100%;margin-top:8px}#lvWin:empty{display:none}
+#lvSide:empty,#lvRounds:empty{display:none}
+.side{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(10,16,24,.6);backdrop-filter:blur(8px);border:1px solid #ffffff14;padding:6px 14px;border-radius:99px;text-shadow:0 2px 12px #000}
+.side i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.side.attack i{background:var(--ac);box-shadow:0 0 10px var(--ac)}.side.defend i{background:var(--ac2);box-shadow:0 0 10px var(--ac2)}
+.side em{font-style:normal;font-weight:600;color:#aab4c5}
+#lvRounds{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:2px}
+.rds{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;row-gap:4px}
+.rd{width:9px;height:14px;border-radius:2px;background:#ffffff22}.rd.w{background:var(--win)}.rd.l{background:var(--loss)}.rd.pi{box-shadow:0 0 0 1px #ffffff66}
+.rsep{width:1px;height:18px;background:#ffffff40;margin:0 4px}
+.rdn{font-size:11px;font-weight:600;letter-spacing:.04em;color:#aab4c5;text-shadow:0 2px 12px #000}
 .wp{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;cursor:help}.wp .wbar{flex:1;height:4px;margin:0;border-radius:4px}
 #lvDodge{position:fixed;top:calc(var(--th,70px) + 14px);right:24px;z-index:35}
 .dg{position:relative;display:inline-flex;align-items:center;gap:7px;background:var(--loss);color:#fff;font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:8px 13px;border-radius:8px;box-shadow:0 8px 24px #ff5d6c55;cursor:help}
@@ -133,7 +142,7 @@ td .aimg{width:26px;height:26px;border-radius:7px;vertical-align:middle;margin-r
 .pc2{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
 .pc2 .lk b{font-weight:700;font-size:15px}.pc2 .lv{font-size:11px;color:var(--mute);font-weight:500}
 #pgLive td .aimg:not(.at .aimg){width:28px;height:28px;border-radius:7px;margin-right:4px}
-@media(max-width:700px){#pgLive{padding:0 14px 50px}.lvhero{margin:0 -14px 8px;height:210px}.lvin h2{font-size:36px}#lvDodge{right:10px}}
+@media(max-width:700px){#pgLive{padding:0 14px 50px}.lvhero{margin:0 -14px 8px;min-height:210px}.lvin h2{font-size:36px}#lvDodge{right:10px}}
 
 /* ===== Shared v4: flatter, full width, consistent with Live ===== */
 .topin{max-width:none;padding-left:32px;padding-right:32px}
@@ -641,7 +650,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div class="lvbar" id="lvBar"><i class="d"></i><span id="lvBarTx">Connecting…</span><code id="lvCodeTx"></code><button type="button" id="lvUnlink">Unlink</button></div>
   <div class="lvhero"><div class="lvbg" id="lvBanner"></div>
     <div class="lvin"><span class="lvst" id="lvSt">Connecting…</span><h2 id="lvMapName"></h2><span class="lvq" id="lvMap"></span>
-      <div id="lvScore"></div><div id="lvWin"></div></div></div>
+      <div id="lvSide"></div><div id="lvScore"></div><div id="lvRounds"></div><div id="lvWin"></div></div></div>
   <div id="lvDodge"></div>
   <div class="card tm ally"><h3>Your team</h3><div id="lvA"></div></div>
   <div class="card tm enemy"><h3>Enemy team</h3><div id="lvE"></div></div>
@@ -805,7 +814,7 @@ function insights(ms){const g=agg(ms),c=(P.mmr||{}).current_data||{},ps=perf(g),
   fair=gm.length<8?NaN:sig.reduce((a,s)=>a+s[1],0)/sig.length,vd=!isFinite(fair)?['Not enough games','var(--mute)']:fair>=85?['Clean','var(--win)']:fair>=65?['Worth a look','var(--gold)']:['Anomalous','var(--loss)'];
   const T=n=>TN[n]||'Unranked';
   $('#insights').innerHTML=`<div class="card"><h3>Performance score</h3><div class="sc2"><div class="pring" style="--p:${ps};--c:var(--ac2)"><b>${f(ps)}</b></div><div class="mute">Blend of ACS, K/D, KAST, damage, opening duels and win rate over ${g.n} games.</div></div><div class="pbars" title="Per-game score, oldest to latest">${bars.map(v=>`<i style="height:${Math.max(4,v)}%"></i>`).join('')}</div></div>
-  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">${dv?`Your lobbies average <b>${esc(T(Math.round(dv.L)))}</b> (${dv.n} ranked games). Against those players you score <b>${dv.zb>=0?'+':''}${dv.zb.toFixed(2)}σ</b> vs the lobby average (ACS, damage, K/D)${dv.wr!=null?` and win ${f(dv.wr)}%`:''}. Confidence: ${dv.conf}. It is relative to the lobby, so a good game against Immortals counts for more than the same game against Iron. Teammates and agent role are not adjusted, so read it as an estimate, not a verdict.`:'Needs at least 5 competitive games that include lobby data. Search the player again if games just loaded.'}</p></div>
+  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">${dv?`Your lobbies average <b>${esc(T(Math.round(dv.L)))}</b> (${dv.n} ranked games). Against those players you score <b>${dv.zb>=0?'+':''}${dv.zb.toFixed(2)}σ</b> vs the lobby average (ACS, damage, K/D)${dv.wr!=null?` and win ${f(dv.wr)}%`:''}. Confidence: ${dv.conf}. It is relative to the lobby. Teammates and agent role are not adjusted, so read it as an estimate, not a verdict.`:'Needs at least 5 competitive games that include lobby data. Search the player again if games just loaded.'}</p></div>
   <div class="card"><h3>ARBITER · fair-play</h3><div class="sc2"><div class="pring" style="--p:${isFinite(fair)?fair:0};--c:${vd[1]}"><b>${isFinite(fair)?f(fair):'–'}</b></div><div><b style="color:${vd[1]};font-size:20px">${vd[0]}</b><div class="mute">Statistical anomaly check</div></div></div>
   ${sig.map(([l,v,t])=>`<div class="sig" style="--c:${v>=85?'var(--win)':v>=65?'var(--gold)':'var(--loss)'}"><div><span>${l}</span><span class="mute">${esc(t)}</span></div><i><u style="width:${v}%"></u></i></div>`).join('')}<p class="note">Signals only. High skill is not cheating, and this is no accusation.</p></div>`}
 
@@ -964,7 +973,7 @@ async function liveStart(){
       if(e.message==='Code not found'){unlink('That code is not active any more. Start the helper and enter its code again.');return}
       liveErr++;$('#lvSt').textContent='Connection problem · retrying…';await sleep(Math.min(15000,2000*liveErr))}}}
 function unlink(msg){liveStop();MEMCODE='';try{localStorage.removeItem('dh_code')}catch(e){}
-  LS=null;lastSig='';liveV=0;$('#liveDot').className='';for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvMapName','lvMap'])$('#'+id).innerHTML='';
+  LS=null;lastSig='';liveV=0;$('#liveDot').className='';for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvSide','lvRounds','lvMapName','lvMap'])$('#'+id).innerHTML='';
   $('#lvBanner').style.backgroundImage='';$('#lvSt').textContent='Connecting…';$('#lvSt').className='lvst';liveView();syncHomeBtn();$('#codeErr').textContent=msg||''}
 $('#codeIn').oninput=e=>{e.target.value=fmtCode(cleanCode(e.target.value))};
 $('#codeForm').onsubmit=async e=>{e.preventDefault();const c=cleanCode($('#codeIn').value),err=$('#codeErr'),b=e.target.querySelector('button');
@@ -993,11 +1002,12 @@ async function demoStart(kind){
   const analysis=select?{dodge:{risk:62,level:'dodge',verdict:'Consider dodging',reasons:['Wide rank spread: 6 tiers between highest and lowest','3 Duelists locked in'],tips:[],locked:4}}
     :{win:{p:.54,conf:'medium',ally:1480,enemy:1430,notes:['Avg rank: you +0.5 tiers']}};
   LS={v:1,online:true,status:'live',stage:select?'Agent select':'In match',match_id:'demo',map_id:mp,queue:'competitive',
-      score:select?null:{ally:7,enemy:5,kind:null},phase_end:null,players,analysis};
+      score:select?null:{ally:7,enemy:5,kind:null},phase_end:null,players,analysis,
+      start_side:'attack',side:select?'attack':'defend',round:select?null:13,half:select?null:2,swap:12,rounds:select?'':'WLWWLLWLWWLW'};
   DEMO=true;liveStop();$('#lvSetup').hidden=true;$('#lvMain').hidden=false;lastSig='';showPage('live');
   setBar(true);$('#lvBarTx').textContent='Sample lobby · not real data';$('#lvCodeTx').textContent='';$('#lvUnlink').textContent='Exit demo'}
 function exitDemo(){DEMO=false;LS=null;lastSig='';
-  for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvMapName','lvMap'])$('#'+id).innerHTML='';
+  for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvSide','lvRounds','lvMapName','lvMap'])$('#'+id).innerHTML='';
   $('#lvBanner').style.backgroundImage='';$('#lvSt').textContent='Connecting…';$('#lvSt').className='lvst';$('#lvUnlink').textContent='Unlink';
   liveView();if(page==='live')liveStart()}
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>demoStart(b.dataset.demo));
@@ -1022,6 +1032,25 @@ function liveRow(p){
   <td>${s?.peak?lrank(s.peak.tier)+` <span class="mute">${esc(s.peak.season||'')}</span>`:ld?'<i class="sk sk-c w"></i>':'–'}</td>
   ${c(r?.kd,[1.2,.9],v=>v.toFixed(2))}${c(r?.acs,[250,180],v=>Math.round(v))}${c(r?.hs,[25,15],v=>v.toFixed(0)+'%')}${c(r?.kast,[75,65],v=>v.toFixed(0)+'%')}${c(r?.wr,[55,45],v=>v.toFixed(0)+'%')}
   <td>${form}</td><td>${(r?.agents||[]).map(a=>aimg(a.aid)).join('')}</td></tr>`}
+const sdOf=v=>v==='attack'||v==='defend'?v:'';
+function sideChip(s){
+  if(s.status!=='live')return'';
+  const st=sdOf(s.start_side),sd=sdOf(s.side),word={attack:'attacking',defend:'defending'};
+  if(s.stage==='Agent select')return st?`<span class="side ${st}"><i></i>You start ${word[st]}</span>`:'';
+  if(s.half==='OT')return'<span class="side"><i></i>Overtime</span>';
+  if(!sd)return'';
+  return `<span class="side ${sd}"><i></i>${sd==='attack'?'Attacking':'Defending'}${Number.isInteger(s.round)?` <em>· Round ${s.round}</em>`:''}</span>`}
+function roundStrip(s){
+  const q=typeof s.rounds==='string'?s.rounds.replace(/[^WL?]/g,''):'';if(!q)return'';
+  const sw=Number.isInteger(s.swap)&&s.swap>0?s.swap:12,res=c=>c==='W'?'won':c==='L'?'lost':null;
+  const tiles=[...q].map((c,i)=>{const pi=i===0||i===sw;
+    return (i===sw?'<u class="rsep"></u>':'')+`<i class="rd ${c==='W'?'w':c==='L'?'l':''}${pi?' pi':''}" title="Round ${i+1}${pi?' · pistol':''}${res(c)?' · '+res(c):''}"></i>`}).join('');
+  const n=[];let k=q.length-1;const last=q[k];
+  if(last==='W'||last==='L'){let c=0;while(k>=0&&q[k]===last){c++;k--}if(c>=2)n.push((last==='W'?'Won ':'Lost ')+c+' in a row')}
+  if(res(q[0]))n.push('Pistol '+res(q[0]));
+  if(q.length>sw){const h1=q.slice(0,sw);if(!h1.includes('?'))n.push(`First half ${[...h1].filter(c=>c==='W').length}–${[...h1].filter(c=>c==='L').length}`);
+    if(res(q[sw]))n.push('Second pistol '+res(q[sw]))}
+  return `<div class="rds">${tiles}</div>${n.length?`<div class="rdn">${n.join(' · ')}</div>`:''}`}
 function renderLive(s){
   const {phase_end,...rest}=s,sig=JSON.stringify(rest);if(sig===lastSig)return;lastSig=sig;
   const live=s.status==='live',has=s.players.length>0;
@@ -1032,6 +1061,8 @@ function renderLive(s){
   $('#lvMap').textContent=has&&s.queue?mLab(s.queue):'';
   $('#lvBanner').style.backgroundImage=has&&mp&&mp.splash?`url(${mp.splash})`:'';
   $('#lvScore').innerHTML=s.score?`<span class="lg">${s.score.ally}</span> <span class="mute">:</span> <span class="lb">${s.score.enemy}</span>`:'';
+  $('#lvSide').innerHTML=sideChip(s);
+  $('#lvRounds').innerHTML=live?roundStrip(s):'';
   $('#lvWin').innerHTML=winBar(s.analysis);
   $('#lvDodge').innerHTML=dodgeTag(s.analysis);
   $('#lvA').innerHTML=liveTeam(s.players.filter(p=>p.ally),'Waiting for a lobby…');

@@ -37,6 +37,9 @@ def _s(v, n=64):
 def _i(v):
     return v if isinstance(v, int) and not isinstance(v, bool) and -1 < v < 10**6 else None
 
+def _side(v):
+    return v if v in ("attack", "defend") else None
+
 def clean(snap):
     st = snap.get("status")
     if st not in ("no_client", "waiting", "live"):
@@ -56,9 +59,16 @@ def clean(snap):
         score = dict(ally=sc["ally"], enemy=sc["enemy"], kind=_s(sc.get("kind"), 32))
     ph = snap.get("phase_s")
     region = snap.get("region")
+    rd = snap.get("rounds")
+    rd = rd if isinstance(rd, str) and len(rd) <= 60 and re.fullmatch(r"[WL?]*", rd) else ""
+    half = snap.get("half")
+    half = "OT" if half == "OT" else _i(half) if _i(half) in (1, 2) else None
+    swap = _i(snap.get("swap"))
     return dict(status="live", stage=_s(snap.get("stage"), 32), match_id=_s(snap.get("match_id")),
                 map_id=_s(snap.get("map_id"), 128), queue=_s(snap.get("queue"), 32),
                 region=region if region in REGIONS else None, players=ps, score=score,
+                side=_side(snap.get("side")), start_side=_side(snap.get("start_side")), round=_i(snap.get("round")),
+                half=half, swap=swap if swap and swap <= 30 else None, rounds=rd,
                 phase_s=ph if isinstance(ph, (int, float)) and 0 < ph < 600 else None)
 
 
@@ -120,11 +130,13 @@ def find(code, ip):
 def snapshot(s, roles):
     on = online(s)
     out = dict(v=ver(s), online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
-               map_id=None, queue=None, score=None, phase_end=None, players=[], analysis=None)
+               map_id=None, queue=None, score=None, phase_end=None, players=[], analysis=None,
+               side=None, start_side=None, round=None, half=None, swap=None, rounds="")
     c = s.live
     if c:
         out.update(stage=c["stage"], match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"],
-                   phase_end=s.phase_end, players=[dict(p, stats=_stats.get(p["puuid"])) for p in c["players"]])
+                   side=c["side"], start_side=c["start_side"], round=c["round"], half=c["half"], swap=c["swap"],
+                   rounds=c["rounds"], phase_end=s.phase_end, players=[dict(p, stats=_stats.get(p["puuid"])) for p in c["players"]])
     try:
         out["analysis"] = analysis.analyze(out, roles) if out["players"] else None
     except Exception as e:

@@ -28,12 +28,39 @@ ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"      # must match livesync.py
 GLZ_RE = re.compile(rb"https://glz-([a-z0-9]+)-1\.([a-z0-9]+)\.a\.pvp\.net")
 HEARTBEAT = 25
 
+# Which side your team starts on. The client only says "Blue" or "Red". As far as I know Blue attacks first, but
+# if the site ever shows the wrong side in your first match, flip this one value and rebuild.
+BLUE_ATTACKS_FIRST = True
+HALF = {"competitive": 12, "unrated": 12, "premier": 12, "swiftplay": 4}     # rounds per half, by queue
+
 
 def code_of(secret):                               # must match livesync.code_of
     n = int.from_bytes(hashlib.sha256(b"code:" + secret.encode()).digest()[:5], "big")
     return "".join(ALPHABET[(n >> (5 * i)) & 31] for i in range(8))
 
 fmt = lambda c: c[:4] + "-" + c[4:]
+
+
+def side_info(queue, start, score):
+    """Side you are on right now, from your start side and the round score.
+    Same info the game shows you. Unknown (None) in overtime and in queues without halves."""
+    n = HALF.get((queue or "").lower())
+    out = dict(side=None, start_side=None, round=None, half=None, swap=n)
+    if not start or not n:
+        return out
+    out["start_side"] = start
+    if not score:                                   # agent select, or no score yet
+        out["side"] = start
+        return out
+    played = score["ally"] + score["enemy"]
+    out["round"] = played + 1
+    if played < n:
+        out.update(side=start, half=1)
+    elif played < 2 * n:
+        out.update(side="defend" if start == "attack" else "attack", half=2)
+    else:
+        out["half"] = "OT"
+    return out
 
 
 # ---------------------------------------------------------------- small Windows helpers
@@ -108,6 +135,7 @@ class Riot:
         self.ctx_at = 0.0
         self.names = {}
         self.last = "pregame"
+        self.hist = {}                                      # round-by-round W/L of the current match
 
     def context(self, port, pw):
         if self.key != (port, pw):                          # Riot client was (re)started
@@ -145,6 +173,25 @@ class Riot:
         except (requests.RequestException, ValueError, KeyError, TypeError):
             pass
         return None
+
+    def track(self, mid, score, pre):
+        """Round history as a string like "WLWWL" (? = a round we did not see). Kept per match, a few bytes."""
+        h = self.hist
+        if h.get("mid") != mid:
+            h.clear()
+            h.update(mid=mid, seq="", last=(0, 0) if pre else None)   # seen from agent select: rounds start at 0-0
+        if score:
+            a, e = score["ally"], score["enemy"]
+            if h["last"] is None:                           # joined mid-match: we only know how many rounds were played
+                h["seq"] = "?" * (a + e)
+            else:
+                da, de = a - h["last"][0], e - h["last"][1]
+                if da < 0 or de < 0:
+                    h["seq"] = "?" * (a + e)
+                elif da + de:
+                    h["seq"] += ("W" * da + "L" * de) if da + de == 1 else "?" * (da + de)
+            h["last"] = (a, e)
+        return h["seq"]
 
     def scan(self):
         """One snapshot: {"status": no_client | waiting | live, ...}. None means a hiccup: keep the last state."""
@@ -204,8 +251,12 @@ class Riot:
                 card=ident.get("PlayerCardID"), level=None if ident.get("HideAccountLevel") else ident.get("AccountLevel"),
                 tier=p.get("CompetitiveTier")))
         out.sort(key=lambda p: not p["ally"])
+        start = None
+        if my_team in ("Blue", "Red"):
+            start = "attack" if (my_team == "Blue") == BLUE_ATTACKS_FIRST else "defend"
         return dict(status="live", stage=stage, match_id=mid, map_id=d.get("MapID"), queue=queue, players=out,
-                    region=c["region"], phase_s=phase_s, score=score)
+                    region=c["region"], phase_s=phase_s, score=score,
+                    rounds=self.track(mid, score, base == "pregame"), **side_info(queue, start, score))
 
 
 # ---------------------------------------------------------------- sync loop
