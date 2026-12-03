@@ -486,6 +486,8 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 @media(max-height:620px) and (min-width:901px){.roster{display:none}}
 @media(prefers-reduced-motion:reduce){#stageArt.in{animation:none}}
 .scout h2{max-width:36ch}#scout .g{margin-bottom:0}#scout .next{margin:0 0 10px;display:block}#scout .next span{display:block}#scout .irow{grid-template-columns:110px minmax(0,1fr) auto}#scout .sig b{font-size:14px}
+#stageArt{transition:opacity .15s}#stageArt.wait{opacity:.15}
+#roster button:not(.ready) img{filter:grayscale(1) brightness(.6)}#roster button.on:not(.ready){animation:pulse .8s ease infinite alternate}@keyframes pulse{to{opacity:.4}}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -896,13 +898,22 @@ document.addEventListener('click',e=>{const r=e.target.closest('.rc,.prow');if(r
 /* agent stage */
 const agColor=id=>{const c=AG[id]?.colors?.[0];return /^[0-9a-f]{6}/i.test(c||'')?'#'+c.slice(0,6):'#ff4655'};
 const portrait=id=>`https://media.valorant-api.com/agents/${id}/fullportrait.png`;
-function stageAgent(id){const img=$('#stageArt');if(img.dataset.id===id)return;img.dataset.id=id;$('#landing').style.setProperty('--ag',agColor(id));
-  img.classList.remove('in');img.onload=()=>{img.hidden=false;img.classList.add('in')};img.onerror=()=>img.hidden=true;img.alt=AG[id]?.name||'';img.src=portrait(id);
-  document.querySelectorAll('#roster button').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}
+/* each portrait is downloaded once, then reused */
+const ART={};
+function getArt(id){return ART[id]||(ART[id]=new Promise(done=>{const i=new Image();i.onload=()=>{document.querySelector(`#roster [data-id="${id}"]`)?.classList.add('ready');done(i.src)};i.onerror=()=>{delete ART[id];done(null)};i.src=portrait(id)}))}
+async function stageAgent(id){const img=$('#stageArt');if(img.dataset.id===id)return;img.dataset.id=id;$('#landing').style.setProperty('--ag',agColor(id));
+  document.querySelectorAll('#roster button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  img.classList.add('wait'); /* dim the previous agent until this one is here */
+  const src=await getArt(id);if(img.dataset.id!==id)return;img.classList.remove('wait','in');
+  if(!src){img.hidden=true;img.dataset.id='';return}
+  img.src=src;img.alt=AG[id]?.name||'';img.hidden=false;void img.offsetWidth;img.classList.add('in')}
+/* fetch the rest quietly, 4 at a time; skipped on phones (no agent row there) and with data saver on */
+async function preloadArt(ids){if(!matchMedia('(min-width:901px)').matches||navigator.connection?.saveData)return;
+  const q=[...ids],worker=async()=>{while(q.length)await getArt(q.shift())};await Promise.all([worker(),worker(),worker(),worker()])}
 function buildRoster(){const ids=Object.keys(AG).sort((a,b)=>AG[a].name.localeCompare(AG[b].name));if(!ids.length)return;
   $('#roster').innerHTML=ids.map(i=>`<button type="button" data-id="${esc(i)}" title="${esc(AG[i].name)}" aria-label="${esc(AG[i].name)}" style="--c:${agColor(i)}">${aimg(i)}</button>`).join('');
   $('#roster').onmouseover=$('#roster').onclick=$('#roster').onfocusin=e=>{const b=e.target.closest('button');if(b)stageAgent(b.dataset.id)};
-  stageAgent(ids[Math.floor(Math.random()*ids.length)])}
+  stageAgent(ids[Math.floor(Math.random()*ids.length)]).then(()=>preloadArt(ids))}
 
 function people(ms){
   const mates={},foes={};
