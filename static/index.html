@@ -372,6 +372,27 @@ body{background:var(--bg)!important}
 .pbars{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:14px}.pbars i{flex:1;border-radius:2px;background:var(--ac2);min-height:3px}
 .vs{display:flex;align-items:center;justify-content:space-around;gap:10px;text-align:center}.vs .bdg{width:76px;height:76px}.vs small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.vs b{display:block;font-size:17px}
 .note{font-size:12px;color:var(--mute);margin:12px 0 0}
+
+/* ===== hero v2 ===== */
+.hero{border:0;border-radius:20px;background:#0e1621;min-height:240px}
+.banner{display:none}
+.hero:after{background:linear-gradient(90deg,#0e1621 0,#0e1621f0 28%,#0e162100 58%,#0e1621cc 100%),linear-gradient(0deg,#0e1621 0,transparent 35%)!important}
+.hagent{position:absolute;right:230px;bottom:-14%;height:140%;width:auto;z-index:1;opacity:1;-webkit-mask:linear-gradient(180deg,#000 62%,transparent 96%);mask:linear-gradient(180deg,#000 62%,transparent 96%)}
+.hin{position:relative;z-index:2;display:flex;align-items:center;gap:26px;padding:30px 34px;min-height:240px;flex-wrap:nowrap}
+.portrait{width:92px;height:128px;border-radius:10px;border:1px solid #ffffff22;box-shadow:0 10px 30px #0008}
+.who{flex:1}.who h1{margin:6px 0 0;font-size:38px;font-weight:800;letter-spacing:-.025em}.who h1 span{font-size:20px;font-weight:500;color:var(--mute);margin-left:4px}
+.meta{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.rk2{display:flex;align-items:center;gap:16px;flex:none;padding-left:8px}
+.rring{width:96px;height:96px}.rring .bdg{inset:15px;width:66px;height:66px}
+.rk2 small{display:block;color:var(--mute);font-size:10px;letter-spacing:.18em;text-transform:uppercase}.rk2 b{display:block;font-size:24px;line-height:1.15;letter-spacing:-.01em}
+.rk2 .rr2{font-size:13px;color:var(--mute);margin-top:2px}
+.peak{font-size:11px;margin-top:6px}.peak .bdg{width:16px;height:16px}
+.rfi{position:absolute;top:14px;right:14px;z-index:3;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:0;background:#ffffff10;color:var(--mute);padding:0;transition:.2s}.rfi:hover{background:#ffffff22;color:#fff;transform:rotate(90deg)}.rfi svg{width:16px;height:16px}
+@media(max-width:900px){.hagent{right:-10%;opacity:.35}.hin{flex-wrap:wrap;padding:22px}.who h1{font-size:28px}}
+/* insights polish */
+#insights .card h3{font-size:11px;letter-spacing:.16em;color:var(--mute);margin-bottom:18px}
+.big:before{inset:7px}.big{width:112px;height:112px}.big b{font-size:32px;font-weight:700}
+.pbars i{background:#5ec8ff88}.pbars i:last-child{background:var(--ac2)}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -480,13 +501,12 @@ async function search(name,tag){reset();const my=token;$('#landing').hidden=true
   if($('#msg').className!=='warn'){const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}}
 
 function mainAgent(){const o={};ALL.forEach(m=>{if(m.aid)(o[m.aid]??={n:0,name:m.agent}).n++});const e=Object.entries(o).sort((x,y)=>y[1].n-x[1].n)[0];return e?{id:e[0],name:e[1].name,share:100*e[1].n/ALL.length}:null}
-function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_rank||{},w=a.card?.wide,l=a.card?.large||a.card?.small,ag=mainAgent(),col=tc(c.currenttierpatched),rr=c.ranking_in_tier,d=c.mmr_change_to_last_game,C=2*Math.PI*52;
-  $('#hero').innerHTML=`<div class="banner" ${w?`style="background-image:url('${esc(w)}')"`:''}></div>${ag?`<img class="hagent" src="https://media.valorant-api.com/agents/${esc(ag.id)}/fullportrait.png" alt="" onerror="this.remove()">`:''}<div class="hin">${l?`<img class="portrait" src="${esc(l)}" alt="">`:''}
-  <div class="who"><div class="pills"><span class="pill r">${esc(String(a.region).toUpperCase())}</span><span class="pill">Level ${esc(a.account_level)}</span>${ag?`<span class="pill">Main · ${esc(ag.name)} · ${f(ag.share)}%</span>`:''}<button class="rf" onclick="search(P.account.name,P.account.tag)">↻ Refresh</button></div>
-  <h1>${esc(a.name)}<span>#${esc(a.tag)}</span></h1></div>
-  <div class="ranks"><div class="rkw"><div class="rring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1f" stroke-width="7"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(100,rr||0)/100)}"/></svg>${bdg(c.currenttier,'largeicon')}</div>
-  <div class="rkt"><small>Current rank</small><b style="color:${col}">${esc(c.currenttierpatched||'Unranked')}</b>${rr!=null?`<div class="rr2">${rr} RR${d?` · <span class="${d>0?'up':'dn'}">${d>0?'▲ +':'▼ '}${d}</span>`:''}</div>`:''}
-  ${h.tier?`<div class="peak">${bdg(h.tier)}Peak ${esc(h.patched_tier)}${h.season?' · '+esc(sLab(h.season)):''}</div>`:''}</div></div></div></div>`}
+function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_rank||{},l=a.card?.large||a.card?.small,ag=mainAgent(),col=tc(c.currenttierpatched),rr=c.ranking_in_tier,d=c.mmr_change_to_last_game,C=2*Math.PI*52;
+  $('#hero').innerHTML=`${ag?`<img class="hagent" src="https://media.valorant-api.com/agents/${esc(ag.id)}/fullportrait.png" alt="" onerror="this.remove()">`:''}<button class="rfi" title="Refresh stats" aria-label="Refresh stats" onclick="search(P.account.name,P.account.tag)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg></button><div class="hin">${l?`<img class="portrait" src="${esc(l)}" alt="">`:''}
+  <div class="who"><div class="meta">${esc(String(a.region).toUpperCase())} · Level ${esc(a.account_level)}</div><h1>${esc(a.name)}<span>#${esc(a.tag)}</span></h1></div>
+  <div class="rk2"><div class="rring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1a" stroke-width="6"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(100,rr||0)/100)}"/></svg>${bdg(c.currenttier,'largeicon')}</div>
+  <div><small>Current rank</small><b style="color:${col}">${esc(c.currenttierpatched||'Unranked')}</b>${rr!=null?`<div class="rr2">${rr} RR${d?` <span class="${d>0?'up':'dn'}">${d>0?'▲ +':'▼ '}${d}</span>`:''}</div>`:''}
+  ${h.tier?`<div class="peak mute">${bdg(h.tier)} Peak ${esc(h.patched_tier)}</div>`:''}</div></div></div>`}
 
 function filters(){if(P)hero();const cnt={};ALL.forEach(m=>cnt[grp(m.mode)]=(cnt[grp(m.mode)]||0)+1);
   $('#modes').innerHTML=`<button class="chip ${S.mode==='all'?'on':''}" data-m="all">All modes<small>${ALL.length}</small></button>`+Object.entries(cnt).sort((a,b)=>(a[0]==='other')-(b[0]==='other')||b[1]-a[1]).map(([k,n])=>`<button class="chip ${S.mode===k?'on':''}" data-m="${esc(k)}">${esc(mLab(k))}<small>${n}</small></button>`).join('');
@@ -532,13 +552,13 @@ function overview(ms){const g=agg(ms),rs=ms.map(m=>rrOf(m.id)).filter(v=>v!=null
 
 
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,isFinite(v)?v:0)),med=a=>{const x=[...a].sort((p,q)=>p-q),i=x.length>>1;return x.length?x.length%2?x[i]:(x[i-1]+x[i])/2:0};
-const perf=g=>clamp(.3*g.acs/3.2+.2*g.kd*55+.2*g.kast+.15*g.adr/1.8+.1*(g.fb/g.R*800)+.05*(isFinite(g.win)?g.win:50));
+const perf=g=>clamp(.25*g.acs/4+.2*g.kd*35+.2*g.kast*.85+.15*g.adr/2.2+.1*(g.fb/g.R*500)+.1*(isFinite(g.win)?g.win:50));
 function deltas(ms){if(ms.length<15)return;const rc=agg(ms.slice(0,10)),pv=agg(ms.slice(10,30));
   const M={'ACS':[x=>x.acs,1,0,''],'K/D':[x=>x.kd,1,2,''],'Damage / round':[x=>x.adr,1,1,''],'Win rate':[x=>x.win,1,1,'%'],'Headshot %':[x=>x.hs,1,1,'%'],'KAST':[x=>x.kast,1,1,'%']};
   document.querySelectorAll('#tiles .tile').forEach(t=>{const k=Object.keys(M).find(k=>t.querySelector('span')?.textContent.startsWith(k));if(!k)return;const [fn,,dp,u]=M[k],d=fn(rc)-fn(pv);if(!isFinite(d))return;
     t.querySelector('div:last-child').insertAdjacentHTML('beforeend',`<em class="${d>=0?'up':'dn'}">${d>=0?'▲ +':'▼ '}${f(d,dp)}${u} <small>last 10 vs prior</small></em>`)})}
 function insights(ms){const g=agg(ms),c=(P.mmr||{}).current_data||{},ps=perf(g),gm=ms.filter(m=>m.rounds>=8),
-  want=Math.round(3+clamp((ps-45)/43,0,1)*24),cur=c.currenttier||0,diff=want-cur;
+  cur=c.currenttier||0,raw=3+clamp((g.acs-110)/180,0,1)*24,kk=g.n/(g.n+60),want=cur?Math.round(clamp(cur+kk*(raw-cur),cur-5,cur+5)):Math.round(raw),diff=cur?want-cur:0;
   const bars=[...gm.slice(0,30)].reverse().map(m=>perf(agg([m])));
   const hsG=gm.map(m=>100*m.hs/Math.max(1,m.hs+m.bs+m.ls)),acs=gm.map(m=>m.score/m.rounds),md=med(acs),mad=med(acs.map(v=>Math.abs(v-md)))||1,z=(Math.max(0,...acs)-md)/(1.4826*mad),
   mean=acs.reduce((a,b)=>a+b,0)/Math.max(1,acs.length),cv=Math.sqrt(acs.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,acs.length))/(mean||1),hot=hsG.filter(v=>v>=55).length/Math.max(1,hsG.length);
@@ -546,7 +566,7 @@ function insights(ms){const g=agg(ms),c=(P.mmr||{}).current_data||{},ps=perf(g),
   fair=gm.length<8?NaN:sig.reduce((a,s)=>a+s[1],0)/sig.length,vd=!isFinite(fair)?['Not enough games','var(--mute)']:fair>=85?['Clean','var(--win)']:fair>=65?['Worth a look','var(--gold)']:['Anomalous','var(--loss)'];
   const T=n=>TN[n]||'Unranked';
   $('#insights').innerHTML=`<div class="card"><h3>Performance score</h3><div class="sc2"><div class="big" style="--p:${ps};--c:var(--ac2)"><b>${f(ps)}</b></div><div class="mute">Blend of ACS, K/D, KAST, damage, opening duels and win rate over ${g.n} games.</div></div><div class="pbars" title="Per-game score, oldest to latest">${bars.map(v=>`<i style="height:${Math.max(4,v)}%"></i>`).join('')}</div></div>
-  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">Heuristic estimate from your stats in the current filter. It ignores teammates and matchmaking, so treat it as direction, not verdict.</p></div>
+  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">Based mainly on ACS, pulled toward your current rank by sample size and capped at ±5 tiers. Teammates and lobby strength are not counted, so read it as a nudge, not a verdict.</p></div>
   <div class="card"><h3>ARBITER · fair-play</h3><div class="sc2"><div class="big" style="--p:${isFinite(fair)?fair:0};--c:${vd[1]}"><b>${isFinite(fair)?f(fair):'–'}</b></div><div><b style="color:${vd[1]};font-size:20px">${vd[0]}</b><div class="mute">Statistical anomaly check</div></div></div>
   ${sig.map(([l,v,t])=>`<div class="sig" style="--c:${v>=85?'var(--win)':v>=65?'var(--gold)':'var(--loss)'}"><div><span>${l}</span><span class="mute">${esc(t)}</span></div><i><u style="width:${v}%"></u></i></div>`).join('')}<p class="note">Signals only. High skill is not cheating, and this is no accusation.</p></div>`}
 function agents(ms){$('#agentCards').innerHTML=by(ms,'agent').map(([k,a,v])=>`<div class="card"><div class="ag">${aimg(v[0].aid)}<div><h4>${esc(k)}</h4><span class="mute">${a.n} games · ${f(pct(a.n,ms.length))}% pick rate</span></div></div>
