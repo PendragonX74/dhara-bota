@@ -186,6 +186,6 @@ async def live_assets():
 
 @app.get("/api/live")
 async def live():
-    """The live tracker reads the Riot client running on the player's own PC, so it only works when
-    this app runs locally. On a public host there is nothing to read, so report 'no client'."""
+    """Placeholder. The live tracker reads the Riot client on the player's own PC, so it only works in the
+    desktop app. The web page never calls this when served from a public host (it shows a download prompt)."""
     return dict(status="no_client", stage=None, queue=None, map_id=None, score=None, players=[], analysis=None)
