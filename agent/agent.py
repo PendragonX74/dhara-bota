@@ -58,7 +58,7 @@ def set_startup(on):
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
         if on:
-            winreg.SetValueEx(k, APP, 0, winreg.REG_SZ, f'"{sys.executable}"')
+            winreg.SetValueEx(k, APP, 0, winreg.REG_SZ, f'"{sys.executable}" --background')
         else:
             try: winreg.DeleteValue(k, APP)
             except FileNotFoundError: pass
@@ -452,13 +452,34 @@ def main():
     guard = socket.socket()
     try:
         guard.bind(("127.0.0.1", 47213))                          # only one helper at a time
-    except OSError:
-        return msgbox("Dhara Bota is already running.\n\nLook for the red icon near the clock (click the ^ arrow if it is hidden).")
+    except OSError:                                               # already running: ask that copy to show its window
+        try:
+            with socket.create_connection(("127.0.0.1", 47213), timeout=2) as c:
+                c.sendall(b"show")
+        except OSError:
+            msgbox("Dhara Bota is already running.\n\nLook for the red icon near the clock (click the ^ arrow if it is hidden).")
+        return
+    guard.listen(4)
     secret, first = load_conf()
     code = code_of(secret)
     stop = threading.Event()
     ui = Ui(code)
     ui.start()
+
+    def listen():                                                 # a second launch knocks here
+        while True:
+            try:
+                conn, _ = guard.accept()
+            except OSError:
+                return
+            with conn:
+                conn.settimeout(1)
+                try:
+                    if conn.recv(8) == b"show":
+                        ui.show()
+                except OSError:
+                    pass
+    threading.Thread(target=listen, daemon=True).start()
 
     def quit_app(icon, item=None):
         stop.set()
@@ -474,7 +495,7 @@ def main():
         pystray.MenuItem("Quit", quit_app))
     icon = pystray.Icon(APP, icon_image(), APP, menu)
     threading.Thread(target=sync_loop, args=(secret, icon, stop), daemon=True).start()
-    if first:
+    if "--background" not in sys.argv:                            # Windows startup passes --background: stay in the tray
         ui.show()
     icon.run()
 

@@ -569,6 +569,15 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
  #form .fl:last-child{text-align:right}
  #form .fl:first-child:after{content:" \2192"}#form .fl:last-child:before{content:"\2192 "}
 }
+
+/* ===== loading skeletons: shimmering blocks shaped like the content that is coming ===== */
+.sk{display:block;border-radius:8px;background:linear-gradient(100deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:300% 100%;animation:sh 1.3s infinite}
+.sk-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}.sk-tiles .sk{height:84px;border-radius:10px}
+.sk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:12px}.sk-cards .sk{height:230px;border-radius:10px}
+.sk-row{display:grid;grid-template-columns:40px 1.4fr 1fr 1fr 2fr;gap:18px;align-items:center;height:56px;padding:0 14px;border-bottom:1px solid var(--line)}.sk-row:last-child{border:0}
+.sk-row .sk:first-child{width:40px;height:40px}.sk-row .sk{height:12px}.sk-row .sk:first-child{height:40px}
+.sk-c{display:block;height:13px;width:40px}.sk-c.w{width:96px}
+@media(max-width:700px){.sk-row{grid-template-columns:40px 1fr 1fr}.sk-row .sk:nth-child(n+4){display:none}}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -581,7 +590,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <form id="f2" autocomplete="off" role="search"><div class="q"><input id="q" placeholder="Name#Tag" aria-label="Player name and tag" spellcheck="false"><button type="submit">Search</button></div><div id="qsug" class="drop" hidden></div><div id="qerr" role="alert"></div></form></div>
  <div class="roster" id="roster" aria-label="Agents"></div>
  <div id="homeInfo"></div></div>
- <div class="skel" id="skel" hidden></div>
+ <div id="skel" hidden><div class="skel"></div><div class="sk-tiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><div class="sk-cards"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div>
 <div id="main" hidden>
  <div class="hero" id="hero"></div>
  <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="modeSel" aria-label="Game mode"></select><select id="season"></select><select id="agentSel"></select></div></div>
@@ -918,7 +927,8 @@ let liveTok=0,liveAC=null,liveV=0,liveErr=0,MEMCODE='',DEMO=false;
 function getCode(){try{return localStorage.getItem('dh_code')||MEMCODE}catch(e){return MEMCODE}}
 const fmtCode=c=>c.replace(/^(.{4})(.+)$/,'$1-$2'),cleanCode=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const syncHomeBtn=()=>{const b=$('#hLive');if(b)b.textContent=getCode()?'Open live match':'Link live match'};
-function liveView(){const c=getCode();$('#lvSetup').hidden=!!c;$('#lvMain').hidden=!c;if(c)$('#lvCodeTx').textContent=fmtCode(c)}
+const skRows=n=>'<div>'+'<div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>'.repeat(n)+'</div>';
+function liveView(){const c=getCode();$('#lvSetup').hidden=!!c;$('#lvMain').hidden=!c;if(c){$('#lvCodeTx').textContent=fmtCode(c);if(!LS){$('#lvA').innerHTML=skRows(5);$('#lvE').innerHTML=skRows(5)}}}
 function setBar(on){$('#lvBar').classList.toggle('on',!!on);$('#lvBarTx').textContent=on?'Helper online':'Helper offline · is Dhara Bota running on your PC?'}
 function liveStop(){liveTok++;if(liveAC)liveAC.abort()}
 async function liveStart(){
@@ -985,12 +995,12 @@ function liveRow(p){
   if(p.hidden)return `<tr${cls}><td>${tile}</td><td class="mute"><div class="pc2"><i>Hidden player</i><span class="lv">${p.level?'Lvl '+p.level:''}</span></div></td><td>${lrank(p.tier??0)}</td><td colspan="8" class="mute">stats hidden</td></tr>`;
   const bg='';
   const rr=rk?.rr!=null?` <span class="mute">${rk.rr}RR</span>`:'',pl=rk?.place?` <span class="mute">#${rk.place}</span>`:'';
-  const c=(v,th,fmt)=>ld?'<td class="mute">…</td>':`<td class="${th?lc(v,...th):''}">${v==null?'–':fmt(v)}</td>`;
-  const form=r?r.form.map(([w,m])=>`<i class="fm ${w===true?'w':w===false?'l':''}" title="${esc(mLab(m))}"></i>`).join(''):s?.state==='error'?`<span class="lb">${esc(s.msg)}</span>`:ld?'…':'<span class="mute">no recent games</span>';
+  const c=(v,th,fmt)=>ld?'<td><i class="sk sk-c"></i></td>':`<td class="${th?lc(v,...th):''}">${v==null?'–':fmt(v)}</td>`;
+  const form=r?r.form.map(([w,m])=>`<i class="fm ${w===true?'w':w===false?'l':''}" title="${esc(mLab(m))}"></i>`).join(''):s?.state==='error'?`<span class="lb">${esc(s.msg)}</span>`:ld?'<i class="sk sk-c w"></i>':'<span class="mute">no recent games</span>';
   return `<tr${cls}><td>${tile}</td>
   <td${bg}><div class="pc2"><span class="lk" data-n="${esc(p.name||'')}" data-t="${esc(p.tag||'')}"><b>${esc(p.name||'Unknown')}</b><span class="mute">#${esc(p.tag||'')}</span></span>${p.me?' <span class="pill r" style="padding:0 6px;font-size:10px">YOU</span>':''}${p.level?` <span class="lv">Lvl ${p.level}</span>`:''}</div></td>
-  <td>${ld&&!p.tier?'…':lrank(t)+rr+pl}</td>
-  <td>${s?.peak?lrank(s.peak.tier)+` <span class="mute">${esc(s.peak.season||'')}</span>`:ld?'…':'–'}</td>
+  <td>${ld&&!p.tier?'<i class="sk sk-c w"></i>':lrank(t)+rr+pl}</td>
+  <td>${s?.peak?lrank(s.peak.tier)+` <span class="mute">${esc(s.peak.season||'')}</span>`:ld?'<i class="sk sk-c w"></i>':'–'}</td>
   ${c(r?.kd,[1.2,.9],v=>v.toFixed(2))}${c(r?.acs,[250,180],v=>Math.round(v))}${c(r?.hs,[25,15],v=>v.toFixed(0)+'%')}${c(r?.kast,[75,65],v=>v.toFixed(0)+'%')}${c(r?.wr,[55,45],v=>v.toFixed(0)+'%')}
   <td>${form}</td><td>${(r?.agents||[]).map(a=>aimg(a.aid)).join('')}</td></tr>`}
 function renderLive(s){
