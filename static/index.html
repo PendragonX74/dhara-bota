@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dhara Bota</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://media.valorant-api.com" crossorigin>
 <style>
 :root{--bg:#0b121a;--bg2:#0e1621;--card:#121b27;--card2:#172232;--line:#1f2b3d;--tx:#ece8e1;--mute:#7f8ca3;--ac:#ff4655;--ac2:#5ec8ff;--win:#34d399;--loss:#ff5d6c;--gold:#f5c542}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -488,6 +488,44 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 .scout h2{max-width:36ch}#scout .g{margin-bottom:0}#scout .next{margin:0 0 10px;display:block}#scout .next span{display:block}#scout .irow{grid-template-columns:110px minmax(0,1fr) auto}#scout .sig b{font-size:14px}
 #stageArt{transition:opacity .15s}#stageArt.wait{opacity:.15}
 #roster button:not(.ready) img{filter:grayscale(1) brightness(.6)}#roster button.on:not(.ready){animation:pulse .8s ease infinite alternate}@keyframes pulse{to{opacity:.4}}
+
+/* ===== mobile polish ===== */
+@media(max-width:900px){
+ /* generic home: no single agent, just a neutral reticle behind the headline */
+ #stageArt{display:none!important}
+ #landing:after{content:"";position:absolute;z-index:-1;right:-110px;top:14%;width:340px;height:340px;border-radius:50%;pointer-events:none;
+  background:linear-gradient(#ffffff10,#ffffff10) center/1px 100% no-repeat,linear-gradient(#ffffff10,#ffffff10) center/100% 1px no-repeat,repeating-radial-gradient(circle,transparent 0 38px,#ffffff0c 38px 39px);
+  -webkit-mask:radial-gradient(circle,#000 40%,transparent 70%);mask:radial-gradient(circle,#000 40%,transparent 70%)}
+ #hLive{flex:1 1 100%;margin-left:0;text-align:center}
+ .hlast{flex:1 1 100%;min-width:0}
+}
+@media(max-width:700px){
+ /* player hero: one clean column */
+ #pgLookup .hero{border-radius:0;min-height:0}
+ #hero .hagent{display:none!important}
+ #hero .banner{opacity:.2!important;-webkit-mask:linear-gradient(#000,transparent 80%);mask:linear-gradient(#000,transparent 80%)}
+ #hero .hin{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;min-height:0!important;padding:16px 14px 18px!important}
+ #hero .idn{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:14px;row-gap:12px;align-items:center}
+ #hero .who{display:contents}
+ #hero .avatar{width:64px;height:64px;grid-column:1;grid-row:1}
+ #hero .who h1{grid-column:2;grid-row:1;font-size:clamp(28px,9vw,38px);padding-right:34px}
+ #hero .idn:not(:has(.avatar)) .who h1{grid-column:1/-1}
+ #hero .who h1 span{font-size:.55em}
+ #hero .chips2{grid-column:1/-1;margin-top:0;gap:6px}
+ #hero .ch2{height:28px;padding:0 10px;font-size:12px}
+ #hero .ch2:empty{display:none}
+ #hero .ch2.share{flex:1 1 100%;height:38px;justify-content:center;font-size:13px}
+ #hero .rfi{top:10px;right:10px}
+ #hero .rk2{width:100%;gap:14px!important;padding:12px 14px!important;border:1px solid #ffffff14!important;border-radius:14px;background:#ffffff08}
+ #hero .rring{width:84px;height:84px;flex:none}#hero .rring .bdg{inset:14px;width:56px;height:56px}
+ #hero .rk2 b{font-size:22px}#hero .rrl strong{font-size:30px}
+ /* recent form: tidy 5-column grid, captions on their own lines */
+ #form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ #form .dot{min-width:0;width:100%;height:34px;padding:0}
+ #form .fl{grid-column:1/-1;padding:0}
+ #form .fl:last-child{text-align:right}
+ #form .fl:first-child:after{content:" \2192"}#form .fl:last-child:before{content:"\2192 "}
+}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -539,6 +577,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div class="card tm enemy"><h3>Enemy team</h3><div id="lvE"></div></div>
 </div>
 <div id="modal" hidden><div class="mbox"><button class="x" id="mx">✕</button><div id="mbody"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 /* ---- Live lookup needs the desktop app. CHANGE THIS LINK once your installer is on GitHub Releases ---- */
 const DL_URL='https://github.com/PendragonX74/dhara-bota/releases/latest/download/setup.exe';
@@ -590,10 +629,13 @@ async function search(name,tag,fresh){reset();loadAssets();const my=token;$('#la
   catch(e){if(my===token){$('#skel').hidden=true;prog(0);msg(e.message==='Not found'?`No player found for ${name}#${tag}. Check the spelling and tag.`:e.message,'err')}return}
   if(my!==token)return;$('#skel').hidden=true;const a=P.account;(P.rr||[]).forEach(x=>RRM[x.id]=x);
   saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();
-  for(let s=0;s<MAX;s+=10){msg(`Loading match history… ${ALL.length} games so far`);prog(Math.min(.9,.1+s/MAX));let r;
-    try{r=await api(`/api/matches?region=${a.region}&name=${encodeURIComponent(a.name)}&tag=${encodeURIComponent(a.tag)}&puuid=${a.puuid}&start=${s}`)}
-    catch(e){if(my===token)msg(`Stopped early: ${e.message}. Showing ${ALL.length} games loaded so far.`,'warn');break}
-    if(my!==token)return;ALL.push(...r.matches);filters();softRender();if(r.raw<10)break}
+  const page=n=>api(`/api/matches?region=${a.region}&name=${encodeURIComponent(a.name)}&tag=${encodeURIComponent(a.tag)}&puuid=${a.puuid}&start=${n}`);
+  for(let s=0,end=false;s<MAX&&!end;){msg(`Loading match history… ${ALL.length} games so far`);prog(Math.min(.9,.1+s/MAX));
+    const starts=[];for(let i=0,n=s?3:1;i<n&&s+i*10<MAX;i++)starts.push(s+i*10);s+=10*starts.length; /* page 1 alone so stats show fast, then 3 in parallel */
+    const res=await Promise.allSettled(starts.map(page));if(my!==token)return;
+    for(const x of res){if(x.status==='rejected'){msg(`Stopped early: ${x.reason.message}. Showing ${ALL.length} games loaded so far.`,'warn');end=true;break}
+      ALL.push(...x.value.matches);if(x.value.raw<10){end=true;break}}
+    filters();softRender()}
   if(my!==token)return;if(!ALL.some(m=>grp(m.mode)===S.mode))S.mode='all';filters();renderActive();prog(1);setTimeout(()=>prog(0),600);
   if($('#msg').className!=='warn'){const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}}
 
@@ -603,7 +645,7 @@ function fairOf(ms){const gm=ms.filter(m=>m.rounds>=8);if(gm.length<8)return NaN
 function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_rank||{},w=a.card?.wide,ag=mainAgent(),col=tc(c.currenttierpatched),rr=c.ranking_in_tier,d=c.mmr_change_to_last_game,C=2*Math.PI*52,fr=fairOf(ALL.filter(m=>grp(m.mode)==='competitive'));
   const k=[a.puuid,ag&&ag.id,c.currenttier,rr,d,h.tier,isFinite(fr)?Math.round(fr):'-'].join('|');if(hero.k===k&&$('#hero').firstChild)return;hero.k=k;
   const fc=fr>=85?'var(--win)':fr>=65?'var(--gold)':'var(--loss)';
-  $('#hero').style.setProperty('--ag',agColor(ag&&ag.id));$('#hero').innerHTML=`<div class="banner" ${w?`style="background-image:url('${esc(w)}')"`:''}></div>${ag?`<img class="hagent" src="https://media.valorant-api.com/agents/${esc(ag.id)}/fullportrait.png" alt="${esc(ag.name)}" onerror="this.remove()">`:''}<button class="rfi" title="Refresh stats" aria-label="Refresh stats" onclick="hero.k='';search(P.account.name,P.account.tag,true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg></button>
+  $('#hero').style.setProperty('--ag',agColor(ag&&ag.id));$('#hero').innerHTML=`<div class="banner" ${w?`style="background-image:url('${esc(w)}')"`:''}></div>${ag?`<img class="hagent" loading="lazy" src="https://media.valorant-api.com/agents/${esc(ag.id)}/fullportrait.png" alt="${esc(ag.name)}" onerror="this.remove()">`:''}<button class="rfi" title="Refresh stats" aria-label="Refresh stats" onclick="hero.k='';search(P.account.name,P.account.tag,true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg></button>
   <div class="hin"><div class="idn">${a.card?.small?`<img class="avatar" src="${esc(a.card.small)}" alt="">`:''}<div class="who"><h1>${esc(a.name)}<span>#${esc(a.tag)}</span></h1>
   <div class="chips2"><span class="ch2">Level <b>${esc(a.account_level)}</b></span><span class="ch2"><b>${esc(String(a.region).toUpperCase())}</b></span>${ag?`<span class="ch2">Main <b>${esc(ag.name)}</b> ${f(ag.share)}%</span>`:''}${isFinite(fr)?`<span class="ch2" title="ARBITER fair-play score (competitive)"><i style="--c:${fc}"></i><b>${f(fr)}</b> Fairness</span>`:''}<span class="ch2" id="playChip"></span><button type="button" class="ch2 share" onclick="saveCard(this)">Save player card</button></div></div></div>
   <div class="rk2" style="--rc:${col}"><div class="rring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff14" stroke-width="5"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(100,rr||0)/100)}"/></svg>${bdg(c.currenttier,'largeicon')}</div>
@@ -913,7 +955,7 @@ async function preloadArt(ids){if(!matchMedia('(min-width:901px)').matches||navi
 function buildRoster(){const ids=Object.keys(AG).sort((a,b)=>AG[a].name.localeCompare(AG[b].name));if(!ids.length)return;
   $('#roster').innerHTML=ids.map(i=>`<button type="button" data-id="${esc(i)}" title="${esc(AG[i].name)}" aria-label="${esc(AG[i].name)}" style="--c:${agColor(i)}">${aimg(i)}</button>`).join('');
   $('#roster').onmouseover=$('#roster').onclick=$('#roster').onfocusin=e=>{const b=e.target.closest('button');if(b)stageAgent(b.dataset.id)};
-  stageAgent(ids[Math.floor(Math.random()*ids.length)]).then(()=>preloadArt(ids))}
+  if(matchMedia('(min-width:901px)').matches)stageAgent(ids[Math.floor(Math.random()*ids.length)]).then(()=>preloadArt(ids))}
 
 function people(ms){
   const mates={},foes={};

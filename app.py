@@ -7,9 +7,11 @@ from dotenv import load_dotenv
 load_dotenv()
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
 import henrik
 
 app = FastAPI()
+app.add_middleware(GZipMiddleware, minimum_size=800)
 _cache = {}
 
 async def cached(key, ttl, fn, post=lambda d: d):
