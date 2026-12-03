@@ -578,6 +578,9 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 .sk-row .sk:first-child{width:40px;height:40px}.sk-row .sk{height:12px}.sk-row .sk:first-child{height:40px}
 .sk-c{display:block;height:13px;width:40px}.sk-c.w{width:96px}
 @media(max-width:700px){.sk-row{grid-template-columns:40px 1fr 1fr}.sk-row .sk:nth-child(n+4){display:none}}
+#skMain .sk-tiles{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:0}#skMain .sk-tiles .sk{border-radius:0;height:84px}
+#main:has(#skMain:not([hidden])) .filters .chips,#main:has(#skMain:not([hidden])) .filters .sel{visibility:hidden}
+#playChip:empty{display:none}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -595,6 +598,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
  <div class="hero" id="hero"></div>
  <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="modeSel" aria-label="Game mode"></select><select id="season"></select><select id="agentSel"></select></div></div>
  <div class="tabs" id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="analysis">Analysis</button><button data-t="insights">Insights</button><button data-t="trends">Trends</button><button data-t="people">People</button><button data-t="records">Records</button><button data-t="matches">Matches</button></div>
+ <div id="skMain" hidden><div class="sk-tiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><div class="g g2 mt"><div class="card"><h3>Results</h3><i class="sk" style="height:200px"></i></div><div class="card"><h3>Playstyle profile</h3><i class="sk" style="height:200px"></i></div></div><div class="card mt"><h3>Recent form · last 20 games</h3><div class="dots"><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i></div></div><div class="card mt"><h3>All stats</h3><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i></div></div>
  <div class="card empty" id="empty" hidden></div>
  <div data-p="overview"><div class="tiles" id="tiles"></div>
   <div class="g g2 mt"><div class="card"><h3>Results</h3><div class="ch sm"><canvas id="cWL"></canvas></div></div><div class="card"><h3>Playstyle profile</h3><div class="ch sm"><canvas id="cRad"></canvas></div></div></div>
@@ -669,7 +673,7 @@ let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'comp
 
 const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>{const i=$('#bar i');if(p===0){i.style.opacity=0;setTimeout(()=>{if(i.style.opacity==='0')i.style.width='0'},350)}else{i.style.opacity=1;i.style.width=(p*100)+'%'}};
 async function api(u,o){const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
-function reset(){token++;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
+function reset(){token++;$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
   $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel','modeSel'])$('#'+id).innerHTML='',delete $('#'+id).dataset.h;msg('');prog(0)}
 
 /* recent searches double as suggestions */
@@ -692,7 +696,7 @@ async function search(name,tag,fresh){reset();loadAssets();const my=token;$('#la
   try{P=await api(`/api/profile?name=${encodeURIComponent(name)}&tag=${encodeURIComponent(tag)}${fresh?'&fresh=1':''}`)}
   catch(e){if(my===token){$('#skel').hidden=true;prog(0);msg(e.message==='Not found'?`No player found for ${name}#${tag}. Check the spelling and tag.`:e.message,'err')}return}
   if(my!==token)return;$('#skel').hidden=true;const a=P.account;(P.rr||[]).forEach(x=>RRM[x.id]=x);
-  saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();
+  saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();$('#skMain').hidden=false;
   const page=n=>api(`/api/matches?region=${a.region}&name=${encodeURIComponent(a.name)}&tag=${encodeURIComponent(a.tag)}&puuid=${a.puuid}&start=${n}`);
   for(let s=0,end=false;s<MAX&&!end;){msg(`Loading match history… ${ALL.length} games so far`);prog(Math.min(.9,.1+s/MAX));
     const starts=[];for(let i=0,n=s?3:1;i<n&&s+i*10<MAX;i++)starts.push(s+i*10);s+=10*starts.length; /* page 1 alone so stats show fast, then 3 in parallel */
@@ -750,7 +754,7 @@ function mk(id,type,data,extra={}){charts[id]?.destroy();const el=document.getEl
   scales:type==='doughnut'||type==='radar'?undefined:{x:{ticks:{color:'#7f8ca3',maxTicksLimit:8},grid:{color:'#1f2b3d'}},y:{ticks:{color:'#7f8ca3'},grid:{color:'#1f2b3d'}},...(extra.scales||{})},...(extra.opts||{})}})}
 const ln=(d,c,l,w=2)=>({label:l,data:d,borderColor:c,pointRadius:0,borderWidth:w,tension:.25});
 
-function renderActive(){const ms=view(),empty=$('#empty');document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==tab||!ms.length);
+function renderActive(){$('#skMain').hidden=true;const ms=view(),empty=$('#empty');document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==tab||!ms.length);
   if(!ms.length){empty.hidden=false;const w=$('#bar i').style.width;empty.innerHTML=(w!=='0%'&&w!=='100%')?'<b>Loading…</b>':`<b>No games to show</b><p class="mute">${ALL.length?'Nothing matches these filters. Try another mode, act or agent.':'No match history is stored for this player. They may be new, inactive, or not tracked by the data provider yet.'}</p>`;return}
   empty.hidden=true;({overview,analysis,insights,trends,records,matches,people})[tab](ms)}
 
