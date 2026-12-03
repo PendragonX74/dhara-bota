@@ -351,8 +351,9 @@ html,body{max-width:100%;overflow-x:hidden}
  .bigsearch #tg2{width:72px}
  .hbig{font-size:25px!important}
 }
+#logoHome{cursor:pointer;user-select:none}#logoHome:hover b{filter:brightness(1.2)}#logoHome:focus-visible{outline:2px solid var(--ac2);outline-offset:4px;border-radius:6px}
 </style></head><body>
-<div class="top"><div class="topin"><div class="logo"><i></i>DHARA <b>BOTA</b></div>
+<div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
  <div class="search"><form id="f" autocomplete="off" role="search"><label class="fld nm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="nm" placeholder="PlayerName" aria-label="Player name" spellcheck="false"></label><label class="fld tg"><span class="hs">#</span><input id="tg" placeholder="0000" aria-label="Tag" maxlength="8" spellcheck="false"></label><button aria-label="Search"><span>Search</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div id="sug" hidden></div></div></div></div>
 <div class="wrap" id="pgLookup">
@@ -402,7 +403,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <div id="modal" hidden><div class="mbox"><button class="x" id="mx">✕</button><div id="mbody"></div></div></div>
 <script>
 /* ---- Live lookup needs the desktop app. CHANGE THIS LINK once your installer is on GitHub Releases ---- */
-const DL_URL='https://github.com/PendragonX74/dhara-bota/releases/latest/download/Setup.exe';
+const DL_URL='https://github.com/PendragonX74/dhara-bota/releases/latest/download/setup.exe';
 /* The live tracker only works when this page is served by the desktop app on the player's own PC. */
 const LOCAL=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(!LOCAL)document.documentElement.classList.add('web');
@@ -440,6 +441,9 @@ $('#nm').oninput=e=>{const v=e.target.value,i=v.lastIndexOf('#');if(i>=0){e.targ
 $('#tg').oninput=suggest;for(const id of['#nm','#tg']){$(id).onfocus=suggest;$(id).onblur=()=>setTimeout(()=>$('#sug').hidden=true,150)}
 $('#sug').onmousedown=e=>{const s=e.target.closest('.sug');if(s){e.preventDefault();go(s.dataset.n,s.dataset.t)}};
 $('#f').onsubmit=e=>{e.preventDefault();go($('#nm').value.trim(),$('#tg').value.trim())};
+function goHome(){showPage('lookup');reset();$('#landing').hidden=false;$('#skel').hidden=true;$('#sug').hidden=true;
+  $('#nm').value='';$('#tg').value='';if(typeof renderRecents==='function')renderRecents();scrollTo({top:0})}
+$('#logoHome').onclick=goHome;$('#logoHome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}};
 function go(name,tag){showPage('lookup');$('#sug').hidden=true;if(!name||!tag){reset();return msg('Enter both a name and a tag, e.g. Name and 1234.','warn')}$('#nm').value=name;$('#tg').value=tag;search(name,tag)}
 
 async function search(name,tag){reset();const my=token;$('#landing').hidden=true;$('#skel').hidden=false;prog(.08);msg('Looking up player…');
