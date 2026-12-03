@@ -327,6 +327,30 @@ body{font-family:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
  #recentGrid .rc{padding:10px 12px}
  button,.chip,.tabs button{min-height:40px}
 }
+
+/* ===== v7.1: small phones (<=420px) ===== */
+html,body{max-width:100%;overflow-x:hidden}
+@media(max-width:900px){
+ .topin{grid-template-columns:minmax(0,1fr) auto!important}
+ .topin>*{min-width:0}.topin .search{width:100%}
+ #f{grid-template-columns:minmax(0,1fr) minmax(0,92px) 46px!important}
+ #f .fld{min-width:0;padding:0 10px;gap:8px}#f .fld.tg{flex-basis:auto}
+ #f button{width:46px;padding:0!important;justify-content:center}
+}
+@media(max-width:420px){
+ .topin{padding:8px 10px!important;gap:8px!important}
+ .logo{font-size:11px!important;letter-spacing:.08em!important;gap:6px!important}.logo i{width:20px;height:20px}
+ .nav button{padding:7px 8px!important;font-size:12px!important}
+ .web .nav [data-pg=live]:after{margin-left:5px;font-size:8px;padding:1px 4px}
+ #f{grid-template-columns:minmax(0,1fr) 88px 44px!important}#f .fld.tg .hs{font-size:15px}#f .fld.tg{gap:6px;padding:0 8px}
+ #f .fld svg{display:none}#f .fld{padding:0 10px}#f button{width:44px}
+ .wrap,#pgLookup,#pgLive{padding-left:10px!important;padding-right:10px!important}
+ #pgLookup .hero,#pgLookup .skel{margin:0 -10px!important}
+ #pgLookup .hin{padding:20px 10px!important}
+ .landing h2{font-size:25px!important}
+ .bigsearch #tg2{width:72px}
+ .hbig{font-size:25px!important}
+}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
