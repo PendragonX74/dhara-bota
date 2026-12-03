@@ -167,12 +167,25 @@ def _kick(s):
         t.add_done_callback(_tasks.discard)
 
 
+def _why(j):
+    """HenrikDev's own error text, so a 400 says what was wrong with the request."""
+    try:
+        errs = j.get("errors") or []
+        if errs and isinstance(errs[0], dict):
+            return errs[0].get("message") or errs[0].get("details") or ""
+        return j.get("message") or j.get("error") or ""
+    except AttributeError:
+        return ""
+
+
 async def _enrich(p, region, scope, key):
     henrik.background.set(True)   # people searching in the Lookup tab go first
     out = {"state": "ready", "t": time.time()}
     try:
+        # Same mode value the Lookup tab sends ("all", never None), so the request is identical in shape.
+        mode = "competitive" if scope == "competitive" else "all"
         (ms, mj), (xs, xj) = await asyncio.gather(henrik.get_rank_record(region, p["puuid"]),
-                                                  henrik.get_matches(region, p["name"], p["tag"], 10, 0, "competitive" if scope == "competitive" else None))
+                                                  henrik.get_matches(region, p["name"], p["tag"], 10, 0, mode))
         if ms == 200:
             d = mj.get("data") or {}
             cur, pk = d.get("current") or {}, d.get("peak") or {}
@@ -210,8 +223,10 @@ async def _enrich(p, region, scope, key):
                 agents=sorted(ag.values(), key=lambda a: -a["n"])[:3])
         if xs != 200:                                   # recent games failed: keep the rank and peak we did get
             out["state"] = "error"
-            if xs == 404:                               # HenrikDev does not know this name: no point retrying soon
-                out["msg"] = "stats not found"
+            if xs in (400, 404):                        # our request is wrong / name unknown: retrying won't help soon
+                why = _why(xj) if isinstance(xj, dict) else ""
+                print(f"[enrich] matches {xs} for {p['name']}#{p['tag']} region={region} mode={mode}: {why or xj}")
+                out["msg"] = "stats not found" if xs == 404 else "stats unavailable"
             else:
                 out["msg"], out["t"] = f"HenrikDev {xs or ms}", time.time() - 540     # retry in ~60s
     except Exception as e:
