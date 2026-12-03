@@ -24,6 +24,11 @@ async def cached(key, ttl, fn, post=lambda d: d):
     _cache[key] = (time.time(), val)
     return val
 
+def forget(match):
+    """Drop cached entries for a manual refresh. Anything under 30s old stays, to spare the rate limit."""
+    for k in [k for k, v in _cache.items() if match(k) and time.time() - v[0] > 30]:
+        del _cache[k]
+
 def parse(m, puuid):
     """Reduce one v4 match to the numbers needed for the logged-in player's stats."""
     me = next((p for p in m["players"] if p["puuid"] == puuid), None)
@@ -35,7 +40,8 @@ def parse(m, puuid):
     by_round = {}
     for k in m.get("kills", []):
         by_round.setdefault(k["round"], []).append(k)
-    kast = fb = flaw = k3 = k4 = k5 = 0
+    kast = fb = flaw = k3 = k4 = k5 = cl = fd = 0
+    dl, kl, dw, dtb = [], [], {}, [0, 0, 0, 0]
     rounds = m.get("rounds") or []
     q = (md.get("queue") or {}).get("id") or "unknown"
     for rd in rounds:
@@ -47,9 +53,27 @@ def parse(m, puuid):
             k["victim"]["puuid"] == died["killer"]["puuid"] and k["killer"]["puuid"] in mates
             and 0 <= k["time_in_round_in_ms"] - died["time_in_round_in_ms"] <= 5000 for k in ks)
         kast += bool(mk or assisted or not died or traded)
+        fd += bool(ks) and ks[0]["victim"]["puuid"] == puuid
+        def _loc(k):
+            l = k.get("location") or {}
+            return [int(l["x"]), int(l["y"])] if l.get("x") is not None and l.get("y") is not None else None
+        if died:
+            t = died["time_in_round_in_ms"] / 1000
+            dtb[0 if t < 25 else 1 if t < 50 else 2 if t < 75 else 3] += 1
+            wn = (died.get("weapon") or {}).get("name") or "Ability"
+            dw[wn] = dw.get(wn, 0) + 1
+            if _loc(died): dl.append(_loc(died))
+        for k in ks:
+            if k["killer"]["puuid"] == puuid and _loc(k): kl.append(_loc(k))
         fb += bool(ks) and ks[0]["killer"]["puuid"] == puuid
         flaw += rd.get("winning_team") == team and not any(k["victim"]["puuid"] in mates for k in ks)
         k3 += mk == 3; k4 += mk == 4; k5 += mk >= 5
+        dead, cst = set(), 0
+        for k in ks:
+            dead.add(k["victim"]["puuid"])
+            alm, ale = len(mates) - len(dead & mates), (len(m["players"]) - len(mates)) - len(dead - mates)
+            if cst == 0 and puuid not in dead and alm == 1 and ale >= 1: cst = ale
+        if cst and rd.get("winning_team") == team: cl = max(cl, cst)
     ppl = [[p["puuid"], p.get("name"), p.get("tag"), p["team_id"] == team, (p.get("agent") or {}).get("id")]
            for p in m["players"] if p["puuid"] != puuid]
     wp = {}
@@ -64,7 +88,7 @@ def parse(m, puuid):
                 k=st["kills"], d=st["deaths"], a=st["assists"], score=st["score"],
                 dmg=st["damage"]["dealt"], dmgr=st["damage"]["received"],
                 hs=st["headshots"], bs=st["bodyshots"], ls=st["legshots"],
-                kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5)
+                kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5, cl=cl, fd=fd, dl=dl, kl=kl, dw=dw, dtb=dtb)
 
 def _ms(v):
     """Normalise a unix-seconds, unix-ms or ISO date to milliseconds."""
@@ -89,10 +113,14 @@ def rr_merge(hist, stored):
     return sorted(out.values(), key=lambda d: d.get("t") or 0, reverse=True)
 
 @app.get("/api/profile")
-async def profile(name: str, tag: str):
+async def profile(name: str, tag: str, fresh: bool = False):
     key = f"{name.lower()}#{tag.lower()}"
+    if fresh:
+        forget(lambda k: k in (p + key for p in ("a:", "m:", "h:", "s:")))
     acc = await cached("a:" + key, 300, lambda: henrik.get_account(name, tag))
     region, puuid = acc["region"], acc["puuid"]
+    if fresh:
+        forget(lambda k: k.startswith(f"mt:{puuid}:"))
     async def opt(k, fn):
         try: return await cached(k, 300, fn)
         except HTTPException: return None
@@ -120,7 +148,9 @@ def board(m):
     return dict(id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms"), map=(md.get("map") or {}).get("name"),
         mode=(md.get("queue") or {}).get("id"), players=ps,
         teams=[dict(id=t["team_id"], won=t.get("won"), rw=t["rounds"]["won"], rl=t["rounds"]["lost"]) for t in m["teams"]],
-        rounds=[dict(w=r.get("winning_team"), r=r.get("result")) for r in rounds])
+        rounds=[dict(w=r.get("winning_team"), r=r.get("result"),
+            ks=[[k["killer"]["puuid"], k["victim"]["puuid"], k["time_in_round_in_ms"], (k.get("weapon") or {}).get("name") or "Ability"]
+                for k in sorted(byr.get(r.get("id"), []), key=lambda k: k["time_in_round_in_ms"])]) for r in rounds])
 
 @app.get("/api/match")
 async def match(region: str, id: str):
@@ -170,22 +200,26 @@ async def season():
 @app.get("/api/live/assets")
 async def live_assets():
     async def build():
-        ag, mp, tr = await asyncio.gather(vapi("/agents?isPlayableCharacter=true"), vapi("/maps"), vapi("/competitivetiers"))
+        ag, mp, tr, wp = await asyncio.gather(vapi("/agents?isPlayableCharacter=true"), vapi("/maps"), vapi("/competitivetiers"), vapi("/weapons"))
         if 200 not in (ag[0], mp[0], tr[0]): return 502, {}
         agents = {a["uuid"]: dict(name=a["displayName"], role=(a.get("role") or {}).get("displayName"),
-                                  role_icon=(a.get("role") or {}).get("displayIcon")) for a in ag[1]["data"]}
+                                  role_icon=(a.get("role") or {}).get("displayIcon"),
+                                  colors=a.get("backgroundGradientColors")) for a in ag[1]["data"]}
         maps = {}
         for m in mp[1]["data"]:
-            v = dict(name=m["displayName"], splash=m.get("splash"))
+            v = dict(name=m["displayName"], splash=m.get("splash"), icon=m.get("displayIcon"), xm=m.get("xMultiplier"), ym=m.get("yMultiplier"), xa=m.get("xScalarToAdd"), ya=m.get("yScalarToAdd"),
+                     calls=[[f'{c.get("superRegionName") or ""} {c.get("regionName") or ""}'.strip(), c["location"]["x"], c["location"]["y"]]
+                            for c in m.get("callouts") or [] if c.get("location")])
             maps[m["uuid"]] = v
             if m.get("mapUrl"): maps[m["mapUrl"]] = v
         tiers = {t["tier"]: dict(name=t["tierName"].title(), icon=t.get("smallIcon") or t.get("largeIcon"))
                  for t in tr[1]["data"][-1]["tiers"] if t.get("tierName")}
-        return 200, {"data": dict(agents=agents, maps=maps, tiers=tiers)}
+        weapons = {w["displayName"]: w.get("displayIcon") for w in (wp[1].get("data") or [])} if wp[0] == 200 else {}
+        return 200, {"data": dict(agents=agents, maps=maps, tiers=tiers, weapons=weapons)}
     return await cached("live_assets", 86400, build)
 
 @app.get("/api/live")
 async def live():
     """Placeholder. The live tracker reads the Riot client on the player's own PC, so it only works in the
     desktop app. The web page never calls this when served from a public host (it shows a download prompt)."""
-    return dict(status="no_client", stage=None, queue=None, map_id=None, score=None, players=[], analysis=None)
+    return dict(placeholder=True, status="no_client", stage=None, queue=None, map_id=None, score=None, players=[], analysis=None)
