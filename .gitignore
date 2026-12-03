@@ -1,1 +1,7 @@
-.envSetup.exe
+.env
+.venv/
+__pycache__/
+build/
+dist/
+*.spec
+icon.ico

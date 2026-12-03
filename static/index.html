@@ -490,6 +490,39 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 #roster button:not(.ready) img{filter:grayscale(1) brightness(.6)}#roster button.on:not(.ready){animation:pulse .8s ease infinite alternate}@keyframes pulse{to{opacity:.4}}
 
 
+
+/* ===== live: link code + guide ===== */
+.lvsetup{max-width:780px;margin:64px auto 0;text-align:center}
+.lvsetup h2{margin:16px 0 10px;font:800 clamp(34px,6vw,54px)/.95 var(--disp);text-transform:uppercase}
+.lvsetup>p{max-width:520px;margin:0 auto 24px;color:var(--mute)}
+.codebox{display:flex;gap:8px;max-width:420px;margin:0 auto;padding:7px;background:var(--card);border:1px solid var(--line);border-radius:12px}.codebox:focus-within{border-color:var(--ac)}
+.codebox input{flex:1;min-width:0;background:none;border:0;outline:0;text-align:center;text-transform:uppercase;font:700 26px/1 var(--disp);letter-spacing:.16em}
+.codebox button{background:var(--ac);color:#fff;border:0;border-radius:7px;padding:12px 24px;font-weight:700}.codebox button:disabled{opacity:.5}
+#codeErr{min-height:20px;margin-top:8px;font-size:13px;color:#ffb3bb}
+.lvnh{margin:34px 0 14px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}
+.steps li{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.steps svg{width:100%;height:auto;margin-bottom:12px;border-radius:8px;background:#0b0c0e}
+.steps p{margin:4px 0 12px;color:var(--mute);font-size:13px;line-height:1.5}.steps .dlbtn{margin-top:auto;padding:10px 16px;text-align:center;font-size:13px}
+.lvbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--mute)}
+.lvbar .d{width:8px;height:8px;border-radius:50%;background:var(--mute)}.lvbar.on .d{background:var(--win);box-shadow:0 0 8px var(--win)}.lvbar.on #lvBarTx{color:var(--tx)}
+.lvbar code{font:700 15px var(--disp);letter-spacing:.12em;color:var(--tx)}
+.lvbar button{margin-left:auto;background:none;border:1px solid var(--line);border-radius:7px;padding:5px 12px;color:var(--mute)}.lvbar button:hover{color:var(--tx)}
+/* setup page: fits the window height, no scrolling (desktop) */
+.lvsetup{max-width:900px;width:100%;margin:0 auto}
+.lvsetup h2{margin:12px 0 8px;font-size:clamp(30px,5.2vh,50px)}
+.lvsetup>p{margin-bottom:clamp(12px,2.4vh,20px)}
+.lvnh{margin:clamp(14px,3vh,28px) 0 12px}
+.steps svg{height:clamp(64px,14vh,112px);margin-bottom:10px}
+.steps p{margin:4px 0 12px}
+.lvdemo{margin-top:clamp(10px,2.2vh,20px);font-size:13px;color:var(--mute)}
+.lvdemo button{background:none;border:0;padding:0 2px;color:var(--tx);text-decoration:underline;text-underline-offset:3px}.lvdemo button:hover{color:var(--ac)}
+@media(min-width:701px){
+ #pgLive:not([hidden]):has(#lvSetup:not([hidden])){height:100vh;height:100dvh;padding-bottom:0!important;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+ html:has(#pgLive:not([hidden]) #lvSetup:not([hidden])),body:has(#pgLive:not([hidden]) #lvSetup:not([hidden])){overflow:hidden}
+}
+@media(max-height:680px){.steps svg{display:none}}
+@media(max-width:700px){.lvsetup{margin-top:30px}.steps{grid-template-columns:1fr}.steps svg{display:none}}
 /* ===== mode dropdowns ===== */
 #modeSel{display:none}
 .chipsel{appearance:auto;-webkit-appearance:auto;cursor:pointer;outline:0;max-width:220px}.chipsel option,#modeSel option,#modeSel optgroup{background:#1a1d21;color:#f2f3f5}
@@ -575,26 +608,37 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
  <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
 </div></div>
 <div class="wrap" id="pgLive" hidden>
-  <div class="dlbox" id="dlBox" hidden><span class="lvst">Desktop app required</span><h2>Live lookup runs on your PC</h2>
-    <p>Live lookup reads the Valorant game running on your own computer to show everyone in your lobby. A website can't see your game, so this feature does not work here in the browser. It only works in the Dhara Bota desktop app.</p>
-    <a class="dlbtn" id="dlBtn" href="#" target="_blank" rel="noopener">Download the desktop app</a>
-    <small>Everything else on this site (player lookup, stats, matches) works in your browser.</small></div>
+  <section class="lvsetup" id="lvSetup" hidden>
+    <span class="lvst">Live match</span><h2>See your lobby live, on any device</h2>
+    <p>A tiny helper on your gaming PC sends your lobby to this site. Type its code here, on your phone, tablet or second screen.</p>
+    <form class="codebox" id="codeForm" autocomplete="off"><input id="codeIn" maxlength="9" placeholder="XXXX-XXXX" aria-label="Link code" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text"><button>Link</button></form>
+    <div id="codeErr" role="alert"></div>
+    <h3 class="lvnh">Download it, run it, copy the code that appears</h3>
+    <ol class="steps">
+      <li><svg viewBox="0 0 240 120" role="img" aria-label="Download DharaBota.exe"><rect x="62" y="12" width="116" height="96" rx="10" fill="#15171a" stroke="#25282d"/><path d="M120 28v38m-15-13 15 15 15-15" stroke="#ff4655" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="80" y="84" width="80" height="16" rx="5" fill="#ffffff14"/><text x="120" y="96" fill="#cfd2d8" font-size="10" text-anchor="middle" font-family="sans-serif">DharaBota.exe</text></svg>
+        <b>1 · Download</b><p>Get the helper for Windows. If Windows says "unknown publisher", click <i>More info</i>, then <i>Run anyway</i>.</p><a class="dlbtn" id="dlBtn" href="#" target="_blank" rel="noopener">Download for Windows</a></li>
+      <li><svg viewBox="0 0 240 120" role="img" aria-label="Run DharaBota.exe"><rect x="92" y="16" width="56" height="56" rx="14" fill="#ff4655"/><path d="M108 34h24l-12 22z" fill="#fff"/><text x="120" y="94" fill="#cfd2d8" font-size="10" text-anchor="middle" font-family="sans-serif">DharaBota.exe</text><path transform="translate(134 52)" d="M0 0v16l4.5-4 3 7 2.5-1-3-7h6z" fill="#f2f3f5" stroke="#0b0c0e" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <b>2 · Run it</b><p>Open <b>DharaBota.exe</b>. A window with your link code opens on its own.</p></li>
+      <li><svg viewBox="0 0 240 120" role="img" aria-label="Copy the code and paste it in the box"><rect x="14" y="12" width="116" height="96" rx="8" fill="#15171a" stroke="#25282d"/><text x="26" y="32" fill="#8b9098" font-size="7" font-family="sans-serif" letter-spacing="1">YOUR LINK CODE</text><rect x="26" y="40" width="92" height="26" rx="5" fill="#0f1012" stroke="#25282d"/><text x="72" y="58" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="sans-serif" letter-spacing="1">ABCD-EFGH</text><rect x="26" y="76" width="92" height="22" rx="6" fill="#ff4655"/><text x="72" y="91" fill="#fff" font-size="9" font-weight="700" text-anchor="middle" font-family="sans-serif">Copy code</text><path d="M138 60h24m-7-7 7 7-7 7" stroke="#8b9098" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="172" y="46" width="58" height="28" rx="7" fill="#15171a" stroke="#ff4655"/><text x="201" y="63" fill="#fff" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif" letter-spacing=".5">ABCD-EFGH</text></svg>
+        <b>3 · Copy the code</b><p>Press <b>Copy code</b> and paste it in the box above. This device remembers it.</p></li>
+    </ol>
+    <div class="lvdemo">Want to see how it looks first? Preview a sample lobby: <button type="button" data-demo="match">In a match</button> <button type="button" data-demo="select">Agent select</button></div>
+  </section>
+  <div id="lvMain" hidden>
+  <div class="lvbar" id="lvBar"><i class="d"></i><span id="lvBarTx">Connecting…</span><code id="lvCodeTx"></code><button type="button" id="lvUnlink">Unlink</button></div>
   <div class="lvhero"><div class="lvbg" id="lvBanner"></div>
     <div class="lvin"><span class="lvst" id="lvSt">Connecting…</span><h2 id="lvMapName"></h2><span class="lvq" id="lvMap"></span>
       <div id="lvScore"></div><div id="lvWin"></div></div></div>
   <div id="lvDodge"></div>
   <div class="card tm ally"><h3>Your team</h3><div id="lvA"></div></div>
   <div class="card tm enemy"><h3>Enemy team</h3><div id="lvE"></div></div>
+  </div>
 </div>
 <div id="modal" hidden><div class="mbox"><button class="x" id="mx">✕</button><div id="mbody"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-/* ---- Live lookup needs the desktop app. CHANGE THIS LINK once your installer is on GitHub Releases ---- */
-const DL_URL='https://github.com/PendragonX74/dhara-bota/releases/latest/download/setup.exe';
-/* The live tracker only works when this page is served by the desktop app on the player's own PC. */
-const LOCALHOST=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-let LOCAL=false; /* set true only if a real live tracker answers, see detectDesktop */
-document.documentElement.classList.add('web');
+/* ---- Live needs the small Windows helper. CHANGE THIS LINK once DharaBota.exe is on GitHub Releases ---- */
+const DL_URL='https://github.com/PendragonX74/dhara-bota/releases/latest/download/DharaBota.exe';
 if(window.Chart)Chart.defaults.animation=false;
 const $=s=>document.querySelector(s),MAX=600,UUID='03621f52-342b-cf4e-4f86-9350a49c6d04';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -615,7 +659,7 @@ const modeLab=k=>k==='all'?'All modes':k==='other'?'All other modes':k==='o:unkn
 let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'competitive',season:'all',agent:'all'};
 
 const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>{const i=$('#bar i');if(p===0){i.style.opacity=0;setTimeout(()=>{if(i.style.opacity==='0')i.style.width='0'},350)}else{i.style.opacity=1;i.style.width=(p*100)+'%'}};
-async function api(u){const r=await fetch(u);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
+async function api(u,o){const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
 function reset(){token++;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
   $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel','modeSel'])$('#'+id).innerHTML='',delete $('#'+id).dataset.h;msg('');prog(0)}
 
@@ -856,7 +900,7 @@ let page='lookup',LA={agents:{},maps:{}},LS=null,lastSig='';
 const lc=(v,hi,lo)=>v==null?'mute':v>=hi?'lg':v<lo?'lb':'';
 function showPage(p){page=p;$('#pgLookup').hidden=p!=='lookup';$('#pgLive').hidden=p!=='live';
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===p));
-  if(p==='live'&&LS){lastSig='';renderLive(LS)}setTh()}
+  if(p==='live'){if(LS){lastSig='';renderLive(LS)}liveStart()}else liveStop();setTh()}
 function liveTeam(ps,empty){
   if(!ps.length)return `<div class="mute" style="padding:8px 0">${empty}</div>`;
   const tr=p=>p.stats?.rank?.tier??p.tier??0;ps=[...ps].sort((a,b)=>tr(b)-tr(a));
@@ -869,24 +913,67 @@ function winBar(a){
 function dodgeTag(a){
   const d=a&&a.dodge;if(!d||d.level!=='dodge')return '';
   return `<div class="dg">${WARN}Dodge<div class="pop">${d.reasons.map(r=>`<div>${esc(r)}</div>`).join('')}<div><i>Risk ${d.risk}/100 · enemy team not visible yet · dodging costs RR</i></div></div></div>`}
-let liveFail=0;
-let webTries=0;
-async function liveTick(){
-  if(document.hidden)return;
-  if(!LOCAL){if(!Object.keys(LA.agents).length&&webTries++<5){try{LA=await api('/api/live/assets')}catch(e){}}return}if(liveFail>3&&(liveFail++%10))return;
-  try{if(!Object.keys(LA.agents).length)LA=await api('/api/live/assets')}catch(e){}
-  try{
-    LS=await api('/api/live');liveFail=0;$('#liveDot').className=LS.status==='live'?'on':'';
-    if(page==='live')renderLive(LS);
-  }catch(e){liveFail++;if(page==='live')$('#lvSt').textContent=e.message==='Error 404'?'Live tracker not reachable: open the app from app.py at http://127.0.0.1:8000':'Live error: '+e.message;if(liveFail===1)console.warn('Live tracker unreachable ('+e.message+'). This page is not being served by app.py.')}}
+/* The helper on the PC pushes the lobby to the server; this page long-polls it with the saved code. */
+let liveTok=0,liveAC=null,liveV=0,liveErr=0,MEMCODE='',DEMO=false;
+function getCode(){try{return localStorage.getItem('dh_code')||MEMCODE}catch(e){return MEMCODE}}
+const fmtCode=c=>c.replace(/^(.{4})(.+)$/,'$1-$2'),cleanCode=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const syncHomeBtn=()=>{const b=$('#hLive');if(b)b.textContent=getCode()?'Open live match':'Link live match'};
+function liveView(){const c=getCode();$('#lvSetup').hidden=!!c;$('#lvMain').hidden=!c;if(c)$('#lvCodeTx').textContent=fmtCode(c)}
+function setBar(on){$('#lvBar').classList.toggle('on',!!on);$('#lvBarTx').textContent=on?'Helper online':'Helper offline · is Dhara Bota running on your PC?'}
+function liveStop(){liveTok++;if(liveAC)liveAC.abort()}
+async function liveStart(){
+  liveStop();if(DEMO)return;const tok=liveTok,code=getCode();if(!code||document.hidden||page!=='live')return;liveV=0;liveErr=0;
+  while(tok===liveTok){
+    try{
+      if(!Object.keys(LA.agents).length){try{LA=await api('/api/live/assets')}catch(e){}}
+      liveAC=new AbortController();
+      const s=await api(`/api/live?code=${code}&v=${liveV}&wait=20`,{signal:liveAC.signal});
+      if(tok!==liveTok)return;liveErr=0;setBar(s.online);
+      if(!s.same){liveV=s.v;LS=s;$('#liveDot').className=s.status==='live'?'on':'';renderLive(s)}
+    }catch(e){
+      if(tok!==liveTok)return;
+      if(e.message==='Code not found'){unlink('That code is not active any more. Start the helper and enter its code again.');return}
+      liveErr++;$('#lvSt').textContent='Connection problem · retrying…';await sleep(Math.min(15000,2000*liveErr))}}}
+function unlink(msg){liveStop();MEMCODE='';try{localStorage.removeItem('dh_code')}catch(e){}
+  LS=null;lastSig='';liveV=0;$('#liveDot').className='';for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvMapName','lvMap'])$('#'+id).innerHTML='';
+  $('#lvBanner').style.backgroundImage='';$('#lvSt').textContent='Connecting…';$('#lvSt').className='lvst';liveView();syncHomeBtn();$('#codeErr').textContent=msg||''}
+$('#codeIn').oninput=e=>{e.target.value=fmtCode(cleanCode(e.target.value))};
+$('#codeForm').onsubmit=async e=>{e.preventDefault();const c=cleanCode($('#codeIn').value),err=$('#codeErr'),b=e.target.querySelector('button');
+  if(c.length<8){err.textContent='Enter the 8-character code from the helper.';return}
+  b.disabled=true;err.textContent='';
+  try{await api('/api/live?code='+c);MEMCODE=c;try{localStorage.setItem('dh_code',c)}catch(x){}$('#codeIn').value='';liveView();syncHomeBtn();lastSig='';liveStart()}
+  catch(x){err.textContent=x.message==='Code not found'?'No helper is using that code right now. Check the code and make sure the helper is running.':x.message}
+  b.disabled=false};
+$('#lvUnlink').onclick=()=>DEMO?exitDemo():unlink();
+document.addEventListener('visibilitychange',()=>{if(page==='live')document.hidden?liveStop():liveStart()});
 $('#pgLive').onclick=e=>{const l=e.target.closest('.lk');if(l&&l.dataset.n)go(l.dataset.n,l.dataset.t)};
-if(!LOCAL){$('#dlBtn').href=DL_URL;$('#dlBox').hidden=false;
-  document.querySelectorAll('#pgLive>:not(#dlBox)').forEach(e=>e.hidden=true)}
-async function detectDesktop(){if(!LOCALHOST)return;
-  try{const s=await api('/api/live');if(s.placeholder||!s.status)return}catch(e){return}
-  LOCAL=true;document.documentElement.classList.remove('web');$('#dlBox').hidden=true;
-  document.querySelectorAll('#pgLive>:not(#dlBox)').forEach(e=>e.hidden=false);if($('#hLive'))homeShell(),homeClock();liveTick()}
-detectDesktop();liveTick();setInterval(liveTick,3000);
+$('#dlBtn').href=DL_URL;liveView();
+/* ---- sample lobby: check the Live design without a running game.
+   Live page -> "Preview a sample lobby", or open the site with ?demo (in a match) or ?demo=select (agent select) ---- */
+async function demoStart(kind){
+  if(!Object.keys(LA.agents).length){try{LA=await api('/api/live/assets')}catch(e){}}
+  const select=kind==='select',ids=Object.keys(LA.agents),mp=Object.keys(LA.maps).find(k=>k[0]==='/'&&LA.maps[k].splash)||'';
+  const names=[['You','LK1'],['Vexa','4421'],['Noodle','SLK'],['Kairo','0007'],['Mirage','EUW'],['Tharu','GG'],['Pixel','8821'],['Orion','LKA'],['Zeta','ACE'],['Rook','1337']];
+  const tiers=[14,15,13,16,12,17,18,15,14,19],hex=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
+  const players=names.slice(0,select?5:10).map(([name,tag],i)=>{
+    const hidden=i===3,aid=ids.length?ids[(i*3)%ids.length]:'',kd=.75+((i*37)%70)/100;
+    return {puuid:hex(i),hidden,name:hidden?null:name,tag:hidden?null:tag,ally:i<5,me:i===0,agent_id:aid,sel:select&&i===4?'selected':'locked',card:null,level:40+i*23,tier:tiers[i],
+      stats:hidden?null:{state:'ready',rank:{tier:tiers[i],rr:(i*17)%100,place:null},peak:{tier:Math.min(27,tiers[i]+2),season:'e9a3'},
+        recent:{games:10,kd,acs:150+(i*53)%150,adr:110+(i*29)%90,hs:12+(i*7)%20,kast:60+(i*11)%25,wr:35+(i*17)%35,
+          form:Array.from({length:10},(_,j)=>[((i*5+j*3)%7)<4,'competitive']),agents:[{aid,name:'',n:4}]}}}});
+  const analysis=select?{dodge:{risk:62,level:'dodge',verdict:'Consider dodging',reasons:['Wide rank spread: 6 tiers between highest and lowest','3 Duelists locked in'],tips:[],locked:4}}
+    :{win:{p:.54,conf:'medium',ally:1480,enemy:1430,notes:['Avg rank: you +0.5 tiers']}};
+  LS={v:1,online:true,status:'live',stage:select?'Agent select':'In match',match_id:'demo',map_id:mp,queue:'competitive',
+      score:select?null:{ally:7,enemy:5,kind:null},phase_end:null,players,analysis};
+  DEMO=true;liveStop();$('#lvSetup').hidden=true;$('#lvMain').hidden=false;lastSig='';showPage('live');
+  setBar(true);$('#lvBarTx').textContent='Sample lobby · not real data';$('#lvCodeTx').textContent='';$('#lvUnlink').textContent='Exit demo'}
+function exitDemo(){DEMO=false;LS=null;lastSig='';
+  for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvMapName','lvMap'])$('#'+id).innerHTML='';
+  $('#lvBanner').style.backgroundImage='';$('#lvSt').textContent='Connecting…';$('#lvSt').className='lvst';$('#lvUnlink').textContent='Unlink';
+  liveView();if(page==='live')liveStart()}
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>demoStart(b.dataset.demo));
+{const dq=new URLSearchParams(location.search);if(dq.has('demo'))demoStart(dq.get('demo'))}
+
 
 function agentTile(p){
   const a=LA.agents[p.agent_id];
@@ -909,7 +996,7 @@ function liveRow(p){
 function renderLive(s){
   const {phase_end,...rest}=s,sig=JSON.stringify(rest);if(sig===lastSig)return;lastSig=sig;
   const live=s.status==='live',has=s.players.length>0;
-  $('#lvSt').textContent=live?s.stage:s.status==='waiting'?(has?'Match over · waiting for next lobby':'Waiting for agent select'):'Waiting for Riot client / Valorant';
+  $('#lvSt').textContent=s.status==='agent_offline'?'Helper offline':live?s.stage:s.status==='waiting'?(has?'Match over · waiting for next lobby':'Waiting for agent select'):'Waiting for Riot client / Valorant';
   $('#lvSt').className='lvst'+(live?' on':'');
   const mp=LA.maps[s.map_id],mn=mp?(mp.name||mp):'';
   $('#lvMapName').textContent=has?mn:'';
@@ -1071,8 +1158,8 @@ async function saveCard(btn){const ms=view();if(!P||!ms.length){msg('No games in
 
 /* ---- home footer: act clock, last lookup, live ---- */
 let SEA=null;
-function homeShell(){$('#homeInfo').innerHTML=`<div class="act"><b id="hClock">…</b><span id="hSub"></span><i><u id="hBar"></u></i></div><div id="hLast"></div><button type="button" id="hLive">${LOCAL?'Open live match':'Get the desktop app'}</button>`;
-  $('#hLive').onclick=()=>LOCAL?showPage('live'):window.open(DL_URL,'_blank','noopener');renderLast()}
+function homeShell(){$('#homeInfo').innerHTML=`<div class="act"><b id="hClock">…</b><span id="hSub"></span><i><u id="hBar"></u></i></div><div id="hLast"></div><button type="button" id="hLive">${getCode()?'Open live match':'Link live match'}</button>`;
+  $('#hLive').onclick=()=>showPage('live');renderLast()}
 function renderLast(){const el=$('#hLast');if(!el)return;const r=recents()[0];
   el.innerHTML=r?`<button type="button" class="hlast rc" data-n="${esc(r.name)}" data-t="${esc(r.tag)}">${r.card?`<img src="${art(r.card)}" alt="" onerror="this.style.visibility='hidden'">`:''}<span><small>Last lookup</small>${esc(r.name)} #${esc(r.tag)}</span>${bdg(r.tid)}</button>`:''}
 function homeClock(){if(!SEA||!SEA.start)return;const a=Date.parse(SEA.start),b=Date.parse(SEA.end),n=Date.now(),left=Math.max(0,b-n);

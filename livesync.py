@@ -1,0 +1,202 @@
+"""Remote live sync.
+
+A tiny helper on the player's PC pushes lobby snapshots here; any browser reads them with an 8-character
+code. Nothing touches the disk: sessions live in memory and disappear a few hours after the helper stops.
+
+The code is derived from a random secret that only the helper knows, so it survives server restarts
+(the helper simply re-creates its session) and nobody can push to a code without that secret."""
+import asyncio, hashlib, re, time
+
+import analysis, henrik
+
+PARSE = None                                    # app.py sets this to its match parser
+SKIP_QUEUES = {"deathmatch", "hurm"}            # no rounds, so K/D, ACS, win% would be meaningless
+ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 32 symbols, no I/O/0/1 so codes are easy to type
+REGIONS = {"na", "eu", "ap", "kr", "latam", "br"}
+UUID = re.compile(r"^[0-9a-fA-F-]{36}$")
+ONLINE_FOR, KEEP_FOR, MAX_SESSIONS = 45, 6 * 3600, 5000
+
+SESSIONS, _stats, _tasks, _miss = {}, {}, set(), {}
+_sver = [0]        # bumps whenever some player's stats finish loading
+_purged = 0.0
+
+
+def code_of(secret):
+    n = int.from_bytes(hashlib.sha256(b"code:" + secret.encode()).digest()[:5], "big")
+    return "".join(ALPHABET[(n >> (5 * i)) & 31] for i in range(8))
+
+
+def norm(code):
+    return "".join(ch for ch in str(code).upper() if ch in ALPHABET)
+
+
+# ---------------------------------------------------------------- input from the helper is untrusted
+def _s(v, n=64):
+    return v[:n] if isinstance(v, str) else None
+
+def _i(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and -1 < v < 10**6 else None
+
+def clean(snap):
+    st = snap.get("status")
+    if st not in ("no_client", "waiting", "live"):
+        st = "no_client"
+    if st != "live":
+        return {"status": st}
+    ps = []
+    for p in (snap.get("players") or [])[:12]:
+        if not isinstance(p, dict) or not UUID.match(str(p.get("puuid") or "")):
+            continue
+        ps.append(dict(puuid=p["puuid"], hidden=bool(p.get("hidden")), name=_s(p.get("name")), tag=_s(p.get("tag"), 16),
+                       ally=bool(p.get("ally")), me=bool(p.get("me")), agent_id=(_s(p.get("agent_id")) or "").lower(),
+                       sel=_s(p.get("sel"), 16), card=_s(p.get("card")), level=_i(p.get("level")), tier=_i(p.get("tier"))))
+    sc = snap.get("score")
+    score = None
+    if isinstance(sc, dict) and _i(sc.get("ally")) is not None and _i(sc.get("enemy")) is not None:
+        score = dict(ally=sc["ally"], enemy=sc["enemy"], kind=_s(sc.get("kind"), 32))
+    ph = snap.get("phase_s")
+    region = snap.get("region")
+    return dict(status="live", stage=_s(snap.get("stage"), 32), match_id=_s(snap.get("match_id")),
+                map_id=_s(snap.get("map_id"), 128), queue=_s(snap.get("queue"), 32),
+                region=region if region in REGIONS else None, players=ps, score=score,
+                phase_s=ph if isinstance(ph, (int, float)) and 0 < ph < 600 else None)
+
+
+# ---------------------------------------------------------------- sessions
+class Session:
+    def __init__(s, sh):
+        s.sh, s.seen, s.v = sh, time.time(), 1
+        s.status, s.raw, s.live, s.phase_end = "no_client", None, None, None
+
+
+def accept(secret, snap):
+    """Called for every push from a helper. snap=None is a heartbeat. Returns (code, need_full_snapshot)."""
+    global _purged
+    now = time.time()
+    if now - _purged > 300:
+        _purged = now
+        for k in [k for k, s in SESSIONS.items() if now - s.seen > KEEP_FOR]:
+            del SESSIONS[k]
+    code, sh = code_of(secret), hashlib.sha256(b"bind:" + secret.encode()).hexdigest()
+    s = SESSIONS.get(code)
+    if s and s.sh != sh:
+        raise PermissionError
+    if not s:
+        if len(SESSIONS) >= MAX_SESSIONS:
+            raise OverflowError
+        s = SESSIONS[code] = Session(sh)
+    s.seen = now
+    if snap is not None:
+        c = clean(snap)
+        ph = c.pop("phase_s", None)
+        s.phase_end = now + ph if ph else None
+        if c != s.raw:
+            s.raw, s.v, s.status = c, s.v + 1, c["status"]
+            if c["status"] == "live":
+                s.live = c
+                _kick(s)
+    return code, snap is None and s.raw is None
+
+
+def online(s):
+    return time.time() - s.seen < ONLINE_FOR
+
+def ver(s):
+    """Changes whenever anything a viewer would see changes (including the helper going offline/online)."""
+    return s.v + _sver[0] + (0 if online(s) else 10**9)
+
+def find(code, ip):
+    s = SESSIONS.get(norm(code))
+    if s:
+        return s
+    t = time.time()
+    hits = [x for x in _miss.get(ip, []) if t - x < 60] + [t]
+    if len(_miss) > 5000:
+        _miss.clear()
+    _miss[ip] = hits
+    raise LookupError("limited" if len(hits) > 15 else "missing")   # at most 15 wrong guesses a minute per IP
+
+
+def snapshot(s, roles):
+    on = online(s)
+    out = dict(v=ver(s), online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
+               map_id=None, queue=None, score=None, phase_end=None, players=[], analysis=None)
+    c = s.live
+    if c:
+        out.update(stage=c["stage"], match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"],
+                   phase_end=s.phase_end, players=[dict(p, stats=_stats.get(p["puuid"])) for p in c["players"]])
+    try:
+        out["analysis"] = analysis.analyze(out, roles) if out["players"] else None
+    except Exception as e:
+        print("[analysis]", repr(e))
+    return out
+
+
+# ---------------------------------------------------------------- HenrikDev enrichment (shared between sessions)
+def _kick(s):
+    c = s.live
+    if not c or c.get("region") is None:
+        return
+    for p in c["players"]:
+        if p["hidden"] or not p["name"] or not p["tag"]:
+            continue
+        st = _stats.get(p["puuid"])
+        if st and (st["state"] == "loading" or time.time() - st["t"] < 600):
+            continue
+        _stats[p["puuid"]] = {"state": "loading", "t": time.time()}
+        t = asyncio.create_task(_enrich(p, c["region"]))
+        _tasks.add(t)
+        t.add_done_callback(_tasks.discard)
+
+
+async def _enrich(p, region):
+    henrik.background.set(True)   # people searching in the Lookup tab go first
+    out = {"state": "ready", "t": time.time()}
+    try:
+        (ms, mj), (xs, xj) = await asyncio.gather(henrik.get_rank_record(region, p["puuid"]),
+                                                  henrik.get_matches(region, p["name"], p["tag"], 10, 0, "competitive"))
+        if ms == 200:
+            d = mj.get("data") or {}
+            cur, pk = d.get("current") or {}, d.get("peak") or {}
+            lp = cur.get("leaderboard_placement")
+            out["rank"] = dict(tier=(cur.get("tier") or {}).get("id"), rr=cur.get("rr"), place=lp.get("rank") if isinstance(lp, dict) else lp)
+            out["peak"] = dict(tier=(pk.get("tier") or {}).get("id"), season=(pk.get("season") or {}).get("short"))
+        if (out.get("rank") or {}).get("tier") is None:
+            vs, vj = await henrik._get(f"/v2/by-puuid/mmr/{region}/{p['puuid']}")
+            if vs == 200:
+                d = vj.get("data") or {}
+                cd, hr = d.get("current_data") or {}, d.get("highest_rank") or {}
+                out["rank"] = dict(tier=cd.get("currenttier"), rr=cd.get("ranking_in_tier"), place=None)
+                out["peak"] = dict(tier=hr.get("tier"), season=hr.get("season"))
+        rows = []
+        if xs == 200:
+            for m in xj.get("data") or []:
+                try:
+                    r = PARSE(m, p["puuid"])
+                    if r and r["mode"] not in SKIP_QUEUES:
+                        rows.append(r)
+                except (KeyError, TypeError):
+                    pass
+        if rows:
+            n = sum(r["rounds"] for r in rows)
+            shots = sum(r["hs"] + r["bs"] + r["ls"] for r in rows)
+            wl = [r["win"] for r in rows if r["win"] is not None]
+            ag = {}
+            for r in rows:
+                a = ag.setdefault(r["aid"], dict(aid=r["aid"], name=r["agent"], n=0))
+                a["n"] += 1
+            out["recent"] = dict(games=len(rows), kd=sum(r["k"] for r in rows) / max(1, sum(r["d"] for r in rows)),
+                acs=sum(r["score"] for r in rows) / n, adr=sum(r["dmg"] for r in rows) / n,
+                hs=100 * sum(r["hs"] for r in rows) / shots if shots else 0, kast=100 * sum(r["kast"] for r in rows) / n,
+                wr=100 * sum(wl) / len(wl) if wl else None, form=[[r["win"], r["mode"]] for r in rows],
+                agents=sorted(ag.values(), key=lambda a: -a["n"])[:3])
+        if ms != 200 and xs != 200:
+            out = {"state": "error", "t": time.time() - 540, "msg": f"HenrikDev {ms or xs}"}   # retry in ~60s
+    except Exception as e:
+        print("[enrich]", repr(e))
+        out = {"state": "error", "t": time.time() - 540, "msg": "failed"}
+    _stats[p["puuid"]] = out
+    _sver[0] += 1
+    if len(_stats) > 3000:                       # keep memory flat on a long-running server
+        for k in sorted(_stats, key=lambda k: _stats[k]["t"])[:1000]:
+            _stats.pop(k, None)

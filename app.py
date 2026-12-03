@@ -5,7 +5,7 @@ import aiohttp
 from datetime import datetime
 from dotenv import load_dotenv
 load_dotenv()
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.gzip import GZipMiddleware
 import henrik
@@ -220,8 +220,44 @@ async def live_assets():
         return 200, {"data": dict(agents=agents, maps=maps, tiers=tiers, weapons=weapons)}
     return await cached("live_assets", 86400, build)
 
+# ---------------------------------------------------------------- remote live sync (see livesync.py)
+import livesync
+livesync.PARSE = parse
+
+def _ip(req: Request):
+    return (req.headers.get("x-forwarded-for") or (req.client.host if req.client else "?")).split(",")[0].strip()
+
+@app.post("/api/agent/push")
+async def agent_push(body: dict = Body(...)):
+    """The PC helper calls this: a full snapshot when something changed, or snap=null as a heartbeat."""
+    secret, snap = body.get("secret"), body.get("snap")
+    if not isinstance(secret, str) or not 24 <= len(secret) <= 128:
+        raise HTTPException(400, "Bad secret")
+    try:
+        code, need = livesync.accept(secret, snap if isinstance(snap, dict) else None)
+    except PermissionError:
+        raise HTTPException(403, "Secret does not match this code")
+    except OverflowError:
+        raise HTTPException(503, "Server is full, try again later")
+    return {"code": code, "need": need}
+
 @app.get("/api/live")
-async def live():
-    """Placeholder. The live tracker reads the Riot client on the player's own PC, so it only works in the
-    desktop app. The web page never calls this when served from a public host (it shows a download prompt)."""
-    return dict(placeholder=True, status="no_client", stage=None, queue=None, map_id=None, score=None, players=[], analysis=None)
+async def live(request: Request, code: str, v: int = 0, wait: int = 0):
+    """Viewers read a lobby with its code. Pass the last `v` you saw plus wait=20 to long-poll: the reply
+    comes the moment something changes, or as a tiny {same: true} after the wait."""
+    try:
+        s = livesync.find(code, _ip(request))
+    except LookupError as e:
+        limited = str(e) == "limited"
+        raise HTTPException(429 if limited else 404, "Too many wrong codes, wait a minute" if limited else "Code not found")
+    end = time.time() + min(max(wait, 0), 25)
+    while v and livesync.ver(s) == v and time.time() < end:
+        await asyncio.sleep(0.4)
+    cur = livesync.ver(s)
+    if v and cur == v:
+        return {"v": cur, "same": True, "online": livesync.online(s)}
+    try:
+        roles = {k.lower(): ag.get("role") for k, ag in (await live_assets())["agents"].items()}
+    except Exception:
+        roles = {}
+    return livesync.snapshot(s, roles)
