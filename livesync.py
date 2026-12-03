@@ -4,8 +4,12 @@ A tiny helper on the player's PC pushes lobby snapshots here; any browser reads 
 code. Nothing touches the disk: sessions live in memory and disappear a few hours after the helper stops.
 
 The code is derived from a random secret that only the helper knows, so it survives server restarts
-(the helper simply re-creates its session) and nobody can push to a code without that secret."""
-import asyncio, hashlib, re, time
+(the helper simply re-creates its session) and nobody can push to a code without that secret.
+
+Agent picking (optional, off by default in the helper): the helper also sends the hash of a separate control
+key. Only a device that has that key (from the helper's pairing QR) can queue a hover/lock; the view code alone
+is never enough. The helper long-polls for queued commands, runs them on the PC and reports back."""
+import asyncio, hashlib, hmac, re, secrets, time
 
 import analysis, henrik
 
@@ -14,7 +18,9 @@ SKIP_QUEUES = {"deathmatch", "hurm"}            # no rounds, so K/D, ACS, win% w
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 32 symbols, no I/O/0/1 so codes are easy to type
 REGIONS = {"na", "eu", "ap", "kr", "latam", "br"}
 UUID = re.compile(r"^[0-9a-fA-F-]{36}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
 ONLINE_FOR, KEEP_FOR, MAX_SESSIONS = 45, 6 * 3600, 5000
+CMD_TTL = 8                                     # a pick the helper hasn't collected within 8 s is dropped
 
 SESSIONS, _stats, _tasks, _miss = {}, {}, set(), {}
 _sver = [0]        # bumps whenever some player's stats finish loading
@@ -28,6 +34,14 @@ def code_of(secret):
 
 def norm(code):
     return "".join(ch for ch in str(code).upper() if ch in ALPHABET)
+
+
+def _bind(secret):
+    return hashlib.sha256(b"bind:" + secret.encode()).hexdigest()
+
+
+def pick_hash(key):                             # must match agent.py
+    return hashlib.sha256(b"pick:" + key.encode()).hexdigest()
 
 
 # ---------------------------------------------------------------- input from the helper is untrusted
@@ -81,9 +95,21 @@ class Session:
     def __init__(s, sh):
         s.sh, s.seen, s.v = sh, time.time(), 1
         s.status, s.raw, s.live, s.phase_end = "no_client", None, None, None
+        s.pick, s.owned, s.cmd, s.acks = None, None, None, {}     # agent picking (None = turned off in the helper)
 
 
-def accept(secret, snap):
+def _set_pick(s, pick):
+    """Every push carries the picking state, so turning it off in the helper takes effect on the next push."""
+    if isinstance(pick, dict) and isinstance(pick.get("hash"), str) and HEX64.match(pick["hash"]):
+        s.pick = pick["hash"]
+        ow = pick.get("owned")
+        ow = [a.lower() for a in ow[:80] if isinstance(a, str) and UUID.match(a)] if isinstance(ow, list) else []
+        s.owned = ow or None                     # None = unknown, so the page shows every agent
+    else:
+        s.pick = s.owned = s.cmd = None
+
+
+def accept(secret, snap, pick=None):
     """Called for every push from a helper. snap=None is a heartbeat. Returns (code, need_full_snapshot)."""
     global _purged
     now = time.time()
@@ -91,7 +117,7 @@ def accept(secret, snap):
         _purged = now
         for k in [k for k, s in SESSIONS.items() if now - s.seen > KEEP_FOR]:
             del SESSIONS[k]
-    code, sh = code_of(secret), hashlib.sha256(b"bind:" + secret.encode()).hexdigest()
+    code, sh = code_of(secret), _bind(secret)
     s = SESSIONS.get(code)
     if s and s.sh != sh:
         raise PermissionError
@@ -100,6 +126,7 @@ def accept(secret, snap):
             raise OverflowError
         s = SESSIONS[code] = Session(sh)
     s.seen = now
+    _set_pick(s, pick)
     if snap is not None:
         c = clean(snap)
         ph = c.pop("phase_s", None)
@@ -112,6 +139,17 @@ def accept(secret, snap):
     return code, snap is None and s.raw is None
 
 
+def helper(secret):
+    """The helper's own session, for the command channel. Never creates one: a push does that."""
+    s = SESSIONS.get(code_of(secret))
+    if not s:
+        raise LookupError
+    if not hmac.compare_digest(s.sh, _bind(secret)):
+        raise PermissionError
+    s.seen = time.time()
+    return s
+
+
 def online(s):
     return time.time() - s.seen < ONLINE_FOR
 
@@ -119,16 +157,23 @@ def ver(s):
     """Changes whenever anything a viewer would see changes (including the helper going offline/online)."""
     return s.v + _sver[0] + (0 if online(s) else 10**9)
 
-def find(code, ip):
-    s = SESSIONS.get(norm(code))
-    if s:
-        return s
+def _limit(ip):
+    """Count one wrong guess (code or control key) for this IP. True once it passes 15 a minute."""
     t = time.time()
     hits = [x for x in _miss.get(ip, []) if t - x < 60] + [t]
     if len(_miss) > 5000:
         _miss.clear()
     _miss[ip] = hits
-    raise LookupError("limited" if len(hits) > 15 else "missing")   # at most 15 wrong guesses a minute per IP
+    return len(hits) > 15
+
+def find(code, ip):
+    s = SESSIONS.get(norm(code))
+    if s:
+        return s
+    raise LookupError("limited" if _limit(ip) else "missing")   # at most 15 wrong guesses a minute per IP
+
+def bad_key(ip):
+    return _limit(ip)
 
 
 def snapshot(s, roles):
@@ -146,6 +191,56 @@ def snapshot(s, roles):
     except Exception as e:
         print("[analysis]", repr(e))
     return out
+
+
+# ---------------------------------------------------------------- agent picking
+def can_pick(s, key):
+    return bool(s.pick) and isinstance(key, str) and 16 <= len(key) <= 128 and hmac.compare_digest(s.pick, pick_hash(key))
+
+
+def check(s, agent):
+    """Why a pick can't be sent right now, or None if it can."""
+    if not online(s):
+        return "Your helper is offline"
+    c = s.live
+    if s.status != "live" or not c or c.get("stage") != "Agent select":
+        return "You are not in agent select"
+    me = next((p for p in c["players"] if p["me"]), None)
+    if not me:
+        return "Could not find you in this lobby"
+    if me.get("sel") == "locked":
+        return "You already locked in"
+    if s.owned is not None and agent not in s.owned:
+        return "You don't own that agent"
+    if any(p["ally"] and not p["me"] and p["agent_id"] == agent and p.get("sel") == "locked" for p in c["players"]):
+        return "A teammate already locked that agent"
+    return None
+
+
+def queue(s, action, agent):
+    """Only the newest pick matters: a new tap replaces one the helper hasn't collected yet."""
+    cid = secrets.token_hex(6)
+    s.cmd = dict(id=cid, action=action, agent=agent, match_id=s.live["match_id"], t=time.time())
+    return cid
+
+
+def take(s):
+    c = s.cmd
+    if c and time.time() - c["t"] > CMD_TTL:
+        s.cmd = c = None
+    if c:
+        s.cmd = None
+        return {k: c[k] for k in ("id", "action", "agent", "match_id")}
+    return None
+
+
+def ack(s, cid, ok, err):
+    if not isinstance(cid, str) or len(cid) > 32:
+        return
+    s.acks[cid] = dict(ok=bool(ok), err=_s(err, 140), t=time.time())
+    if len(s.acks) > 20:
+        for k in sorted(s.acks, key=lambda k: s.acks[k]["t"])[:-20]:
+            s.acks.pop(k, None)
 
 
 # ---------------------------------------------------------------- HenrikDev enrichment (shared between sessions)

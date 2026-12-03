@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0f1012">
+<title>Dhara Bota · Pick</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap">
+<link rel="preconnect" href="https://media.valorant-api.com" crossorigin>
+<style>
+:root{--bg:#0f1012;--card:#15171a;--card2:#1a1d21;--line:#25282d;--tx:#f2f3f5;--mute:#8b9098;--ac:#ff4655;--ac2:#5ec8ff;--win:#34d399;--gold:#f5c542;--disp:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.14em;font-size:13px}.logo i{width:20px;height:20px;background:var(--ac);clip-path:polygon(0 0,100% 0,50% 100%);display:block}.logo b{color:var(--ac)}
+.st{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}.st i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.st.on i{background:var(--win);box-shadow:0 0 8px var(--win)}
+/* empty states */
+.msg{text-align:center;padding:70px 10px 0}.msg h2{margin:14px 0 8px;font:800 clamp(32px,9vw,46px)/.95 var(--disp);text-transform:uppercase}.msg p{color:var(--mute);max-width:400px;margin:0 auto 18px}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#aab4c5;border:1px solid #ffffff14;background:#ffffff08;padding:5px 12px;border-radius:99px}.pill.on{color:#fff;background:var(--ac);border-color:transparent}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:9px 16px;color:var(--mute)}.ghost:hover{color:var(--tx)}
+/* select header */
+.hd{position:relative;margin:0 -16px 14px;padding:26px 16px 18px;overflow:hidden;isolation:isolate}
+.hd .bg{position:absolute;inset:0;z-index:-1;background:#0e1621 center 40%/cover;opacity:.45;-webkit-mask:linear-gradient(#000 30%,transparent);mask:linear-gradient(#000 30%,transparent)}
+.hd small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#d5dbe6}
+.hd h1{margin:2px 0 0;font:800 clamp(40px,12vw,58px)/.95 var(--disp);text-transform:uppercase;text-shadow:0 4px 24px #000}
+.timer{position:absolute;right:16px;bottom:18px;font:800 40px/1 var(--disp);text-shadow:0 2px 14px #000}.timer.low{color:var(--ac)}
+.team{display:flex;gap:6px;margin-bottom:16px}
+.tt{position:relative;flex:1;aspect-ratio:1;max-width:72px;border-radius:8px;overflow:hidden;background:linear-gradient(155deg,#2b3a54,#131c2a);border:1px solid var(--line)}
+.tt img{width:100%;height:100%;object-fit:cover;display:block}.tt.empty{display:flex;align-items:center;justify-content:center;color:#55637b;font-weight:700}
+.tt.lock{border-color:var(--gold)}.tt.me{outline:2px solid var(--ac);outline-offset:1px}
+.tt b{position:absolute;right:3px;bottom:3px;width:16px;height:16px;border-radius:4px;background:rgba(7,11,17,.85);color:var(--gold);display:flex;align-items:center;justify-content:center}.tt b svg{width:10px;height:10px}
+.tt.hov img{opacity:.55}
+/* roles + grid */
+.roles{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}.roles::-webkit-scrollbar{display:none}
+.roles button{flex:none;display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:7px 12px;font-size:13px;font-weight:600}
+.roles button img{width:14px;height:14px}.roles button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.ag{position:relative;padding:0;border:0;background:none;text-align:center}
+.ag .im{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--c,#1a1d21);border:2px solid transparent;transition:transform .12s,border-color .12s}
+.ag .im img{width:100%;height:100%;object-fit:cover;display:block}
+.ag span{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag:active .im{transform:scale(.95)}
+.ag.on .im{border-color:var(--ac);box-shadow:0 0 0 3px #ff465533}.ag.on span{color:var(--tx)}
+.ag.wait .im{border-color:var(--mute);animation:pl .7s ease infinite alternate}@keyframes pl{to{opacity:.55}}
+.ag.taken{pointer-events:none}.ag.taken .im{filter:grayscale(1) brightness(.4)}.ag.taken span{text-decoration:line-through}
+.dis .ag{pointer-events:none}
+/* lock bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(15,16,18,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.barin{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.cur{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.cur img{width:46px;height:46px;border-radius:8px;background:var(--card2);object-fit:cover}
+.cur small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.cur b{display:block;font:800 24px/1 var(--disp);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lockb{position:relative;flex:none;overflow:hidden;width:150px;height:52px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:800 20px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none}
+.lockb:disabled{background:var(--card2);color:var(--mute)}
+.lockb u{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffffff40;text-decoration:none}.lockb.hold u{width:100%;transition:width .7s linear}
+.lockb em{position:relative;font-style:normal}.lockb small{display:block;position:relative;font:600 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;opacity:.8;text-transform:none;margin-top:3px}
+.locked .lockb{background:var(--gold);color:#241a00}
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:calc(100vw - 32px);padding:9px 16px;border-radius:99px;background:rgba(26,29,33,.95);border:1px solid var(--line);font-size:13px;font-weight:600;box-shadow:0 12px 30px #0009;text-align:center}
+#toast.err{border-color:#ff5d6c88;color:#ffb3bb}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><div class="logo"><i></i>DHARA <b>BOTA</b></div><div class="st" id="st"><i></i><span id="stTx">Connecting…</span></div></div>
+  <div id="view"></div>
+</div>
+<div class="bar" id="bar" hidden><div class="barin"><div class="cur" id="cur"></div>
+  <button class="lockb" id="lockb" type="button"><u></u><em>Lock in</em><small>hold</small></button></div></div>
+<div id="toast" hidden></div>
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=id=>`https://media.valorant-api.com/agents/${esc(id)}/displayicon.png`;
+const LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg>';
+const QN={competitive:'Competitive',unrated:'Unrated',swiftplay:'Swiftplay',spikerush:'Spike Rush',premier:'Premier',deathmatch:'Deathmatch',hurm:'Team Deathmatch',custom:'Custom'};
+let C='',K='',AG={},MAPS={},OWN=null,SKEW=0,LS=null,V=0,ROLE='All',PEND=null,BUSY=false,tok=0,lastKey='';
+
+/* ---- pairing: the link from the helper is /pick#c=CODE&k=KEY. Saved on this device, then removed from the address bar ---- */
+function readLink(){const h=new URLSearchParams(location.hash.slice(1));let c=(h.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),k=h.get('k')||'';
+  if(c&&k){try{localStorage.setItem('dh_pick',JSON.stringify({c,k}))}catch(e){}history.replaceState(null,'',location.pathname)}
+  else{try{const s=JSON.parse(localStorage.getItem('dh_pick')||'null');if(s&&s.c&&s.k){c=s.c;k=s.k}}catch(e){}}
+  C=c;K=k}
+function forget(){try{localStorage.removeItem('dh_pick')}catch(e){}C=K='';tok++;screen('unpaired')}
+
+async function req(u,body){const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(typeof j.detail==='string'?j.detail:'Error '+r.status),{status:r.status});return j}
+let tt=0;function toast(t,err){const e=$('#toast');e.textContent=t;e.className=err?'err':'';e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,err?3800:2200)}
+
+async function info(){const a=Date.now()/1e3,j=await req('/api/pick/info',{code:C,key:K}),b=Date.now()/1e3;OWN=j.owned?new Set(j.owned):null;SKEW=j.now-(a+b)/2}
+const isSel=s=>s&&s.online&&s.status==='live'&&s.stage==='Agent select';
+const me=()=>(LS&&LS.players||[]).find(p=>p.me);
+
+function setSt(on,t){$('#st').classList.toggle('on',!!on);$('#stTx').textContent=t}
+function screen(kind,extra=''){$('#bar').hidden=true;document.body.style.setProperty('--x','');lastKey='';
+  const M={unpaired:['Not paired','Open the helper on your PC, go to <b>Agent picking</b>, turn it on and scan the QR code with this phone.',''],
+    denied:['Link replaced','Agent picking was turned off on your PC, or a new QR was made. Scan the QR in the helper again.','<button class="ghost" onclick="forget()">Forget this device</button>'],
+    gone:['Helper not found','Start Dhara Bota on your PC. This page connects on its own once it is running.',''],
+    offline:['Helper offline','Dhara Bota on your PC isn\'t connected right now. Is your PC on and the helper running?',''],
+    idle:['Waiting','Queue up. When agent select starts, your agents show up here.',''],
+    match:['In a match','Picking only works during agent select. Good luck.','']}[kind];
+  $('#view').innerHTML=`<div class="msg"><span class="pill">Agent pick</span><h2>${M[0]}</h2><p>${M[1]}${extra}</p>${M[2]}</div>`}
+
+/* ---- data: long-poll the same /api/live the Live tab uses ---- */
+async function loop(){const my=++tok;V=0;
+  try{await info()}catch(e){if(my!==tok)return;if(e.status===403)return screen('denied');if(e.status===404){screen('gone');await sleep(5000);if(my===tok)loop();return}}
+  while(my===tok){
+    try{const s=await req(`/api/live?code=${C}&v=${V}&wait=20`);if(my!==tok)return;
+      if(s.same){if(LS){LS.online=s.online;if(!s.online)render()}continue}
+      const was=isSel(LS);V=s.v;LS=s;if(isSel(s)&&!was)info().catch(e=>{if(e.status===403)screen('denied')});render()}
+    catch(e){if(my!==tok)return;if(e.status===404){setSt(false,'Helper not found');screen('gone');await sleep(5000)}else{setSt(false,'Reconnecting…');await sleep(3000)}}}}
+
+function render(){const s=LS;if(!s)return;setSt(s.online,s.online?'Helper online':'Helper offline');
+  if(!s.online)return screen('offline');
+  if(!isSel(s))return screen(s.status==='live'?'match':'idle');
+  const m=me(),locked=m&&m.sel==='locked',mp=MAPS[s.map_id]||{},cur=PEND||(m&&m.agent_id)||'';
+  const taken=new Set(s.players.filter(p=>p.ally&&!p.me&&p.sel==='locked'&&p.agent_id).map(p=>p.agent_id));
+  const ids=Object.keys(AG).filter(id=>!OWN||OWN.has(id)).sort((a,b)=>AG[a].name.localeCompare(AG[b].name));
+  const roles=[...new Map(ids.map(id=>[AG[id].role,AG[id].role_icon]).filter(r=>r[0]))].sort((a,b)=>a[0].localeCompare(b[0]));
+  if(ROLE!=='All'&&!roles.some(r=>r[0]===ROLE))ROLE='All';
+  const key=JSON.stringify([s.match_id,s.map_id,s.queue,s.players.map(p=>[p.agent_id,p.sel,p.me]),PEND,ROLE,OWN&&OWN.size,ids.length]);
+  if(key!==lastKey){lastKey=key;
+    $('#view').innerHTML=`<div class="hd"><div class="bg" ${mp.splash?`style="background-image:url('${esc(mp.splash)}')"`:''}></div><small>Agent select${s.queue?' · '+esc(QN[s.queue]||s.queue):''}</small><h1>${esc(mp.name||'Agent select')}</h1><div class="timer" id="timer"></div></div>
+    <div class="team">${s.players.filter(p=>p.ally).map(p=>p.agent_id?`<div class="tt${p.sel==='locked'?' lock':' hov'}${p.me?' me':''}" title="${esc(p.name||'')}"><img src="${icon(p.agent_id)}" alt="">${p.sel==='locked'?`<b>${LOCK}</b>`:''}</div>`:`<div class="tt empty${p.me?' me':''}">?</div>`).join('')}</div>
+    <div class="roles">${[['All'],...roles].map(([r,ic])=>`<button type="button" data-role="${esc(r)}" class="${ROLE===r?'on':''}">${ic?`<img src="${esc(ic)}" alt="">`:''}${esc(r)}</button>`).join('')}</div>
+    <div class="grid${locked?' dis':''}" id="grid">${ids.filter(id=>ROLE==='All'||AG[id].role===ROLE).map(id=>{const c=AG[id].colors&&AG[id].colors[0];
+      return`<button type="button" class="ag${id===cur?(PEND===id?' wait':' on'):''}${taken.has(id)?' taken':''}" data-id="${esc(id)}" style="${/^[0-9a-f]{6}/i.test(c||'')?'--c:#'+c.slice(0,6)+'55':''}"><span class="im"><img src="${icon(id)}" alt="" loading="lazy"></span><span>${esc(AG[id].name)}</span></button>`}).join('')||'<p style="color:var(--mute)">Loading agents…</p>'}</div>`;
+    const a=AG[cur];$('#cur').innerHTML=cur?`<img src="${icon(cur)}" alt=""><div><small>${locked?'Locked in':PEND?'Sending…':'Hovering'}</small><b>${esc(a?a.name:'Agent')}</b></div>`:'<div><small>Your pick</small><b style="color:var(--mute)">Tap an agent</b></div>';
+    const lb=$('#lockb');$('#bar').classList.toggle('locked',!!locked);lb.disabled=!!locked||!cur||!!PEND||BUSY||taken.has(cur);
+    lb.querySelector('em').textContent=locked?'Locked':'Lock in';lb.querySelector('small').textContent=locked?'good luck':'hold';$('#bar').hidden=false}
+  tick()}
+
+function tick(){const el=$('#timer');if(!el||!LS||!LS.phase_end)return el&&(el.textContent='');const left=Math.max(0,Math.round(LS.phase_end-(Date.now()/1e3+SKEW)));el.textContent=left;el.classList.toggle('low',left<=10)}
+setInterval(tick,500);
+
+/* ---- actions ---- */
+async function send(action,agent){BUSY=true;
+  try{const r=await req('/api/pick',{code:C,key:K,action,agent});if(r.pending)toast('Sent. Waiting for your PC…');else if(action==='lock')toast('Locked in '+(AG[agent]?.name||''))}
+  catch(e){if(e.status===403)return screen('denied');toast(e.message,true)}
+  finally{BUSY=false;PEND=null;lastKey='';render()}}
+$('#view').addEventListener('click',e=>{const r=e.target.closest('[data-role]');if(r){ROLE=r.dataset.role;render();return}
+  const b=e.target.closest('.ag');if(!b||BUSY)return;const m=me();if(!m||m.sel==='locked')return;
+  if(m.agent_id===b.dataset.id)return;PEND=b.dataset.id;render();send('select',b.dataset.id)});
+/* hold the button for 0.7 s to lock, so a stray tap can never lock the wrong agent */
+{const lb=$('#lockb');let t=0;const stop=()=>{clearTimeout(t);lb.classList.remove('hold')};
+  lb.addEventListener('pointerdown',e=>{if(lb.disabled)return;e.preventDefault();lb.classList.add('hold');
+    t=setTimeout(()=>{lb.classList.remove('hold');const m=me(),id=m&&m.agent_id;if(!id)return toast('Hover an agent first',true);if(navigator.vibrate)navigator.vibrate(30);PEND=id;render();send('lock',id)},700)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])lb.addEventListener(ev,stop);
+  lb.addEventListener('contextmenu',e=>e.preventDefault())}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C&&K)loop();else tok++});
+
+/* ---- start ---- */
+(async()=>{readLink();if(!C||!K)return screen('unpaired');screen('idle');
+  try{const a=await req('/api/live/assets');AG=Object.fromEntries(Object.entries(a.agents||{}).map(([k,v])=>[k.toLowerCase(),v]));MAPS=a.maps||{}}catch(e){}
+  loop()})();
+</script></body></html>

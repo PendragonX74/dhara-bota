@@ -244,19 +244,104 @@ livesync.PARSE = parse
 def _ip(req: Request):
     return (req.headers.get("x-forwarded-for") or (req.client.host if req.client else "?")).split(",")[0].strip()
 
-@app.post("/api/agent/push")
-async def agent_push(body: dict = Body(...)):
-    """The PC helper calls this: a full snapshot when something changed, or snap=null as a heartbeat."""
-    secret, snap = body.get("secret"), body.get("snap")
+def _secret(body):
+    secret = body.get("secret")
     if not isinstance(secret, str) or not 24 <= len(secret) <= 128:
         raise HTTPException(400, "Bad secret")
+    return secret
+
+def _wait(v, top):
     try:
-        code, need = livesync.accept(secret, snap if isinstance(snap, dict) else None)
+        return min(max(int(v or 0), 0), top)
+    except (TypeError, ValueError):
+        return 0
+
+@app.post("/api/agent/push")
+async def agent_push(body: dict = Body(...)):
+    """The PC helper calls this: a full snapshot when something changed, or snap=null as a heartbeat.
+    `pick` carries the agent-picking state (control-key hash + owned agents), or null when it is turned off."""
+    secret, snap = _secret(body), body.get("snap")
+    try:
+        code, need = livesync.accept(secret, snap if isinstance(snap, dict) else None, body.get("pick"))
     except PermissionError:
         raise HTTPException(403, "Secret does not match this code")
     except OverflowError:
         raise HTTPException(503, "Server is full, try again later")
     return {"code": code, "need": need}
+
+@app.post("/api/agent/cmd")
+async def agent_cmd(body: dict = Body(...)):
+    """The helper long-polls here during agent select. Replies the moment a pick is queued, or {cmd: null}."""
+    secret = _secret(body)
+    try:
+        s = livesync.helper(secret)
+    except PermissionError:
+        raise HTTPException(403, "Secret does not match this code")
+    except LookupError:
+        raise HTTPException(404, "No session yet")
+    end = time.time() + _wait(body.get("wait"), 20)
+    while True:
+        c = livesync.take(s)
+        if c or time.time() >= end or not s.pick:
+            return {"cmd": c}
+        await asyncio.sleep(0.2)
+
+@app.post("/api/agent/ack")
+async def agent_ack(body: dict = Body(...)):
+    """The helper reports how a pick went, so the phone can say "locked in" or show the game's error."""
+    try:
+        s = livesync.helper(_secret(body))
+    except PermissionError:
+        raise HTTPException(403, "Secret does not match this code")
+    except LookupError:
+        raise HTTPException(404, "No session yet")
+    livesync.ack(s, body.get("id"), body.get("ok"), body.get("err"))
+    return {"ok": True}
+
+def _pick_session(request, body):
+    """The session for a pick request, only when the caller holds the control key (not just the view code)."""
+    try:
+        s = livesync.find(body.get("code") or "", _ip(request))
+    except LookupError as e:
+        limited = str(e) == "limited"
+        raise HTTPException(429 if limited else 404, "Too many wrong codes, wait a minute" if limited else "Code not found")
+    if not livesync.can_pick(s, body.get("key")):
+        if livesync.bad_key(_ip(request)):
+            raise HTTPException(429, "Too many wrong tries, wait a minute")
+        raise HTTPException(403, "Agent picking is off, or this link was replaced. Scan the QR in the helper again.")
+    return s
+
+@app.post("/api/pick/info")
+async def pick_info(request: Request, body: dict = Body(...)):
+    """For the /pick page: which agents you own, and the server clock (to show the agent-select timer)."""
+    s = _pick_session(request, body)
+    return {"owned": s.owned, "now": time.time()}
+
+@app.post("/api/pick")
+async def pick(request: Request, body: dict = Body(...)):
+    """Hover (select) or lock an agent. Waits up to ~9 s for the helper to report back."""
+    s = _pick_session(request, body)
+    action, agent = body.get("action"), body.get("agent")
+    if action not in ("select", "lock") or not isinstance(agent, str) or not livesync.UUID.match(agent):
+        raise HTTPException(400, "Bad request")
+    agent = agent.lower()
+    err = livesync.check(s, agent)
+    if err:
+        raise HTTPException(409, err)
+    cid = livesync.queue(s, action, agent)
+    end = time.time() + 9
+    while time.time() < end:
+        a = s.acks.get(cid)
+        if a:
+            if a["ok"]:
+                return {"ok": True}
+            raise HTTPException(409, a["err"] or "The game refused that pick")
+        await asyncio.sleep(0.2)
+    return {"ok": False, "pending": True}
+
+@app.get("/pick")
+async def pick_page():
+    return FileResponse(Path(__file__).parent / "static" / "pick.html", headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
 
 @app.get("/api/live")
 async def live(request: Request, code: str, v: int = 0, wait: int = 0):

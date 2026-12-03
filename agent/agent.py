@@ -4,6 +4,10 @@ Reads YOUR OWN Valorant lobby from the Riot client running on this PC and sends 
 can watch it from any device by typing the code this helper shows. It never sees your password, and the
 Riot tokens it uses never leave this PC: only the lobby (names, agents, ranks, map, score) is sent.
 
+Optional, off by default: agent picking. When you turn it on, a phone you pair with the QR code can hover and
+lock your agent during agent select. The phone only sends "pick Jett"; this helper does the actual request on
+this PC with your local Riot session. The view code alone can never pick: pairing uses a separate key.
+
 Built to stay out of the way of the game:
   * runs at below-normal CPU priority
   * Riot client closed: one file check every 10 s. In the client but not in a game: 2 tiny requests every 5 s
@@ -16,7 +20,13 @@ import requests, urllib3
 import pystray
 import tkinter as tk
 import tkinter.font as tkfont
+from tkinter import messagebox
 from PIL import Image, ImageDraw, ImageTk
+
+try:
+    import qrcode                                  # pip install qrcode  (only for the pairing QR)
+except ImportError:
+    qrcode = None
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -26,6 +36,7 @@ LOCAL = os.environ.get("LOCALAPPDATA", "")
 CONF = os.path.join(os.environ.get("APPDATA", "."), "DharaBota", "agent.json")
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"      # must match livesync.py
 GLZ_RE = re.compile(rb"https://glz-([a-z0-9]+)-1\.([a-z0-9]+)\.a\.pvp\.net")
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 HEARTBEAT = 25
 
 # Which side your team starts on. The client only says "Blue" or "Red". Checked in real matches: Red attacks first.
@@ -34,10 +45,27 @@ BLUE_ATTACKS_FIRST = False
 HALF = {"competitive": 12, "unrated": 12, "premier": 12, "newmap": 12, "swiftplay": 4}   # rounds per half, by queue
 SIDES = set(HALF) | {"spikerush"}     # queues with attack/defend; spikerush only gets its start side (swap rule unknown)
 
+# Agent picking. The store lists bought/unlocked agents under this item type; the 5 starter agents are not listed.
+AGENT_ITEM = "01bb38e1-da47-4e6a-9b3d-945fe4655707"
+BASE_AGENTS = {"9f0d8ba9-4140-b941-57d3-a7ad57c6b417",   # Brimstone
+               "add6443a-41bd-e414-f6ad-e58d267f4e95",   # Jett
+               "eb93336a-449b-9c1b-0a54-a891f7921d69",   # Phoenix
+               "569fdd95-4d10-43ab-ca70-79becc718b46",   # Sage
+               "320b2a48-4d9b-a075-30f1-1f93a9b638fa"}   # Sova
+PICK = {"on": False, "ctrl": "", "dirty": False}         # loaded from the config file in main()
+KICK = threading.Event()                                 # wakes the sync loop early (after a pick, or a setting change)
+
 
 def code_of(secret):                               # must match livesync.code_of
     n = int.from_bytes(hashlib.sha256(b"code:" + secret.encode()).digest()[:5], "big")
     return "".join(ALPHABET[(n >> (5 * i)) & 31] for i in range(8))
+
+def pick_hash(key):                                # must match livesync.pick_hash
+    return hashlib.sha256(b"pick:" + key.encode()).hexdigest()
+
+def pick_link(code):
+    """Everything after # stays in the phone's browser: the control key is never sent in a URL to any server."""
+    return f"{SERVER}/pick#c={code}&k={PICK['ctrl']}"
 
 fmt = lambda c: c[:4] + "-" + c[4:]
 
@@ -94,16 +122,43 @@ def set_startup(on):
             try: winreg.DeleteValue(k, APP)
             except FileNotFoundError: pass
 
+def save_conf(conf):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    with open(CONF, "w") as f:
+        json.dump(conf, f)
+
 def load_conf():
+    """{"secret", "ctrl", "pick"} plus whether this is the first run. Older files (secret only) are upgraded."""
     try:
         with open(CONF) as f:
-            return json.load(f)["secret"], False
-    except (OSError, ValueError, KeyError):
-        secret = secrets.token_urlsafe(32)
-        os.makedirs(os.path.dirname(CONF), exist_ok=True)
-        with open(CONF, "w") as f:
-            json.dump({"secret": secret}, f)
-        return secret, True
+            conf, first = json.load(f), False
+        if not isinstance(conf.get("secret"), str):
+            raise ValueError
+    except (OSError, ValueError, AttributeError):
+        conf, first = {"secret": secrets.token_urlsafe(32)}, True
+    changed = first
+    if not isinstance(conf.get("ctrl"), str) or len(conf["ctrl"]) < 16:
+        conf["ctrl"], changed = secrets.token_urlsafe(24), True
+    if not isinstance(conf.get("pick"), bool):
+        conf["pick"], changed = False, True             # agent picking starts OFF
+    if changed:
+        save_conf(conf)
+    return conf, first
+
+CONFIG = {}
+
+def set_pick(on):
+    PICK["on"] = CONFIG["pick"] = bool(on)
+    save_conf(CONFIG)
+    PICK["dirty"] = True                                # tell the website right away
+    KICK.set()
+
+def new_pick_key():
+    """A fresh key: every phone paired with the old QR stops working."""
+    PICK["ctrl"] = CONFIG["ctrl"] = secrets.token_urlsafe(24)
+    save_conf(CONFIG)
+    PICK["dirty"] = True
+    KICK.set()
 
 
 # ---------------------------------------------------------------- talking to the local Riot client
@@ -140,6 +195,8 @@ class Riot:
         self.names = {}
         self.last = "pregame"
         self.hist = {}                                      # round-by-round W/L of the current match
+        self.pre_mid = None                                 # match id while you are in agent select (for picking)
+        self.own, self.own_at = None, 0.0                   # (puuid, owned agent ids), cached
 
     def context(self, port, pw):
         if self.key != (port, pw):                          # Riot client was (re)started
@@ -162,6 +219,26 @@ class Riot:
                            "X-Riot-ClientVersion": self.ver, "X-Riot-ClientPlatform": platform})
         self.ctx_at = time.time()
         return self.ctx
+
+    def owned(self):
+        """Agents you can pick (bought or unlocked, plus the 5 starters). Cached for 15 minutes. None = unknown."""
+        c = self.ctx
+        if not c:
+            return self.own[1] if self.own else None
+        if self.own and self.own[0] == c["me"] and time.time() - self.own_at < 900:
+            return self.own[1]
+        try:
+            r = self.http.get(f"https://pd.{c['shard']}.a.pvp.net/store/v1/entitlements/{c['me']}/{AGENT_ITEM}",
+                              headers=c["h"], timeout=8)
+            if r.status_code == 200:
+                ids = {str(e.get("ItemID") or "").lower() for e in r.json().get("Entitlements") or []}
+                ids = {i for i in ids if UUID_RE.match(i)} | BASE_AGENTS
+                self.own, self.own_at = (c["me"], sorted(ids)), time.time()
+                return self.own[1]
+        except (requests.RequestException, ValueError, AttributeError):
+            pass
+        self.own_at = time.time() - 840                     # failed: try again in about a minute
+        return self.own[1] if self.own and self.own[0] == c["me"] else None
 
     def score(self, c):
         """Round score from your own presence (the only place the client exposes it)."""
@@ -210,11 +287,12 @@ class Riot:
         """One snapshot: {"status": no_client | waiting | live, ...}. None means a hiccup: keep the last state."""
         lk = lockfile()
         if not lk:
-            self.ctx = None
+            self.ctx = self.pre_mid = None
             return {"status": "no_client"}
         try:
             c = self.context(*lk)
             if not c:
+                self.pre_mid = None
                 return {"status": "no_client"}                   # client open, Valorant not started yet
             glz = f"https://glz-{c['region']}-1.{c['shard']}.a.pvp.net"
             order = (("In match", "core-game"), ("Agent select", "pregame")) if self.last == "core-game" else \
@@ -232,12 +310,14 @@ class Riot:
                     continue
                 self.last = base
                 return self.snapshot(c, stage, base, mid, r.json())
+            self.pre_mid = None
             return {"status": "waiting"}
         except (requests.RequestException, ValueError, KeyError):
             return None
 
     def snapshot(self, c, stage, base, mid, d):
         phase_s = score = None
+        self.pre_mid = mid if base == "pregame" else None
         if base == "pregame":
             team = d.get("AllyTeam") or (d.get("Teams") or [{}])[0]
             players, my_team, queue = team.get("Players", []), team.get("TeamID"), d.get("QueueID")
@@ -272,19 +352,51 @@ class Riot:
                     rounds=self.track(mid, score, base == "pregame"), **side_info(queue, start, score))
 
 
+def act(riot, cmd, http):
+    """Run one pick from the phone: hover (select) or lock an agent in the current agent select."""
+    action, agent = cmd.get("action"), str(cmd.get("agent") or "").lower()
+    if action not in ("select", "lock") or not UUID_RE.match(agent):
+        return False, "Bad command"
+    c, mid = riot.ctx, riot.pre_mid
+    if not c:
+        return False, "Helper is reconnecting to the game, try again"
+    if not mid or cmd.get("match_id") != mid:
+        return False, "That agent select is over"
+    glz = f"https://glz-{c['region']}-1.{c['shard']}.a.pvp.net"
+    try:
+        r = http.post(f"{glz}/pregame/v1/matches/{mid}/{action}/{agent}", headers=c["h"], timeout=8)
+    except requests.RequestException:
+        return False, "Could not reach the game server"
+    if r.status_code == 200:
+        return True, None
+    try:
+        why = r.json().get("message")
+    except (ValueError, AttributeError):
+        why = None
+    return False, why or f"The game refused it ({r.status_code})"
+
+
 # ---------------------------------------------------------------- sync loop
 STATUS = {"live": "In a match", "waiting": "Riot client open, no match", "no_client": "Waiting for Valorant"}
 
-def sync_loop(secret, icon, stop):
-    riot, web = Riot(), requests.Session()
+def sync_loop(secret, riot, icon, stop):
+    web = requests.Session()
     sent, last_push, fails, shown = None, 0.0, 0, None
+
+    def pick_state():
+        if not PICK["on"]:
+            return None
+        return {"hash": pick_hash(PICK["ctrl"]), "owned": riot.owned()}
 
     def push(snap):
         nonlocal fails
         try:
-            r = web.post(f"{SERVER}/api/agent/push", json={"secret": secret, "snap": snap}, timeout=10)
+            r = web.post(f"{SERVER}/api/agent/push", json={"secret": secret, "snap": snap, "pick": pick_state()}, timeout=10)
             fails = 0 if r.status_code == 200 else fails + 1
-            return r.json() if r.status_code == 200 else None
+            if r.status_code == 200:
+                PICK["dirty"] = False
+                return r.json()
+            return None
         except (requests.RequestException, ValueError):
             fails += 1
             return None
@@ -311,8 +423,10 @@ def sync_loop(secret, icon, stop):
             if snap is not None:
                 miss = 0
                 wait = 10 if snap["status"] == "no_client" else 3 if snap["status"] == "live" else 5
+                if PICK["on"] and riot.pre_mid:
+                    wait = 1.5                               # agent select with picking on: show picks quickly
                 sig = json.dumps({k: v for k, v in snap.items() if k != "phase_s"}, sort_keys=True)
-                if sig != sent or now - last_push >= HEARTBEAT:
+                if sig != sent or now - last_push >= HEARTBEAT or PICK["dirty"]:
                     res = push(snap)                         # heartbeats carry the full lobby too (about 3 KB)
                     if res is not None:
                         last_push = now
@@ -327,7 +441,7 @@ def sync_loop(secret, icon, stop):
                 miss += 1
                 if miss == 3:
                     riot.reset()                             # start from fresh tokens and connections
-                if now - miss_since < 90 and now - last_push >= HEARTBEAT:
+                if now - miss_since < 90 and (now - last_push >= HEARTBEAT or PICK["dirty"]):
                     res = push(None)                         # keep the session alive while we recover
                     if res is not None:
                         last_push = now
@@ -339,7 +453,37 @@ def sync_loop(secret, icon, stop):
                     tip("Can't read the game, retrying...", "bad")
         except Exception:
             pass                                             # whatever happened, this thread must keep running
-        stop.wait(min(20, max(wait, 5 * fails)))
+        KICK.wait(min(20, max(wait, 5 * fails)))
+        KICK.clear()
+
+
+def cmd_loop(secret, riot, stop):
+    """Only while picking is on AND you are in agent select: wait for a pick from the phone, run it, report back."""
+    web, http = requests.Session(), requests.Session()
+    while not stop.is_set():
+        if not (PICK["on"] and riot.pre_mid and riot.ctx):
+            stop.wait(1)
+            continue
+        try:
+            r = web.post(f"{SERVER}/api/agent/cmd", json={"secret": secret, "wait": 15}, timeout=25)
+            cmd = r.json().get("cmd") if r.status_code == 200 else None
+            if r.status_code != 200:
+                stop.wait(3)                                 # no session yet (first push pending) or server trouble
+                continue
+        except (requests.RequestException, ValueError):
+            stop.wait(3)
+            continue
+        if not isinstance(cmd, dict):
+            continue
+        try:
+            ok, err = act(riot, cmd, http)
+        except Exception:
+            ok, err = False, "Helper error"
+        try:
+            web.post(f"{SERVER}/api/agent/ack", json={"secret": secret, "id": cmd.get("id"), "ok": ok, "err": err}, timeout=10)
+        except requests.RequestException:
+            pass
+        KICK.set()                                           # re-read the lobby now so the phone sees the pick
 
 # ---------------------------------------------------------------- code window (matches the website's look)
 BG, CARD, CARD2, LINE = "#0f1012", "#15171a", "#1a1d21", "#25282d"
@@ -352,6 +496,17 @@ def rrect(c, x1, y1, x2, y2, r, **kw):
     pts = [x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y2 - r, x2, y2, x2 - r, y2,
            x1 + r, y2, x1, y2, x1, y2 - r, x1, y1 + r, x1, y1]
     return c.create_polygon(pts, smooth=True, **kw)
+
+
+def qr_image(text, px):
+    """Black-on-white QR code as a PIL image, or None when the qrcode package isn't installed."""
+    if qrcode is None:
+        return None
+    q = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
+    q.add_data(text)
+    q.make(fit=True)
+    im = q.make_image(fill_color="black", back_color="white").convert("RGB")
+    return im.resize((px, px), Image.NEAREST)
 
 
 class Btn(tk.Canvas):
@@ -384,13 +539,16 @@ class Btn(tk.Canvas):
 
 
 class Ui(threading.Thread):
-    """One Tk thread for the whole helper. The tray asks for the window through a queue."""
+    """One Tk thread for the whole helper. The tray asks for windows through a queue."""
     def __init__(self, code):
         super().__init__(daemon=True)
-        self.code, self.q, self.win = code, queue.Queue(), None
+        self.code, self.q, self.win, self.pwin = code, queue.Queue(), None, None
 
     def show(self):
-        self.q.put(1)
+        self.q.put("code")
+
+    def show_pick(self):
+        self.q.put("pick")
 
     def run(self):
         self.root = tk.Tk()
@@ -403,14 +561,18 @@ class Ui(threading.Thread):
         self.f_btn = ("Segoe UI Semibold", 10)
         self.f_small = ("Segoe UI", 9)
         self.f_label = ("Segoe UI Semibold", 8)
+        self.img = ImageTk.PhotoImage(icon_image(64))
         self.root.after(200, self.pump)
         self.root.mainloop()
 
     def pump(self):
         try:
             while True:
-                self.q.get_nowait()
-                self.open()
+                what = self.q.get_nowait()
+                if what == "pick":
+                    self.open_pick()
+                else:
+                    self.open()
         except queue.Empty:
             pass
         if self.win is not None:
@@ -423,22 +585,8 @@ class Ui(threading.Thread):
     def S(self, n):
         return round(n * self.k)
 
-    def open(self):
-        if self.win is not None and self.win.winfo_exists():
-            self.win.deiconify()
-            self.win.lift()
-            self.win.focus_force()
-            return
-        S, root = self.S, self.root
-        w = self.win = tk.Toplevel(root)
-        w.title(APP)
-        w.configure(bg=BG)
-        w.resizable(False, False)
-        self.img = ImageTk.PhotoImage(icon_image(64))
-        w.iconphoto(True, self.img)
-        pad = S(24)
-
-        # header: logo mark + name
+    def header(self, w, pad):
+        S = self.S
         head = tk.Frame(w, bg=BG)
         head.pack(fill="x", padx=pad, pady=(pad, S(18)))
         logo = tk.Canvas(head, width=S(30), height=S(30), bg=BG, highlightthickness=0)
@@ -446,6 +594,30 @@ class Ui(threading.Thread):
         logo.create_polygon(S(8), S(9), S(22), S(9), S(15), S(21), fill="#ffffff", outline="")
         logo.pack(side="left")
         tk.Label(head, text="DHARA BOTA", bg=BG, fg=TX, font=self.f_head).pack(side="left", padx=(S(10), 0))
+
+    def place(self, w):
+        w.update_idletasks()
+        x, y = (w.winfo_screenwidth() - w.winfo_reqwidth()) // 2, (w.winfo_screenheight() - w.winfo_reqheight()) // 3
+        w.geometry(f"{self.S(420)}x{w.winfo_reqheight()}+{x}+{y}")
+        self.dark_titlebar(w)
+        w.attributes("-topmost", True)                 # come to the front once, then behave like a normal window
+        w.after(400, lambda: w.winfo_exists() and w.attributes("-topmost", False))
+        w.focus_force()
+
+    def open(self):
+        if self.win is not None and self.win.winfo_exists():
+            self.win.deiconify()
+            self.win.lift()
+            self.win.focus_force()
+            return
+        S = self.S
+        w = self.win = tk.Toplevel(self.root)
+        w.title(APP)
+        w.configure(bg=BG)
+        w.resizable(False, False)
+        w.iconphoto(True, self.img)
+        pad = S(24)
+        self.header(w, pad)
 
         tk.Label(w, text="YOUR LINK CODE", bg=BG, fg=MUTE, font=self.f_label, anchor="w").pack(fill="x", padx=pad)
 
@@ -470,6 +642,12 @@ class Ui(threading.Thread):
         tk.Label(w, text="On the website open Live and type this code. It works on any device, so you can watch from your phone.",
                  bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(fill="x", padx=pad, pady=(S(14), 0))
 
+        lk = tk.Label(w, text="Pick agents from your phone  \u203a", bg=BG, fg=TX, font=self.f_btn, cursor="hand2", anchor="w")
+        lk.pack(fill="x", padx=pad, pady=(S(10), 0))
+        lk.bind("<ButtonRelease-1>", lambda e: self.open_pick())
+        lk.bind("<Enter>", lambda e: lk.config(fg=AC))
+        lk.bind("<Leave>", lambda e: lk.config(fg=TX))
+
         # status + footer
         tk.Frame(w, bg=LINE, height=1).pack(fill="x", padx=pad, pady=(S(16), S(10)))
         st = tk.Frame(w, bg=BG)
@@ -484,13 +662,87 @@ class Ui(threading.Thread):
             fill="x", padx=pad, pady=(S(6), pad))
 
         self.refresh()
-        w.update_idletasks()
-        x, y = (w.winfo_screenwidth() - w.winfo_reqwidth()) // 2, (w.winfo_screenheight() - w.winfo_reqheight()) // 3
-        w.geometry(f"{S(420)}x{w.winfo_reqheight()}+{x}+{y}")
-        self.dark_titlebar(w)
-        w.attributes("-topmost", True)                 # come to the front once, then behave like a normal window
-        w.after(400, lambda: w.winfo_exists() and w.attributes("-topmost", False))
-        w.focus_force()
+        self.place(w)
+
+    def open_pick(self):
+        """Pairing window: on/off switch, QR for the phone, copy link, replace link."""
+        if self.pwin is not None:
+            try:
+                self.pwin.destroy()
+            except tk.TclError:
+                pass
+        S = self.S
+        w = self.pwin = tk.Toplevel(self.root)
+        w.title(f"{APP} · Agent picking")
+        w.configure(bg=BG)
+        w.resizable(False, False)
+        w.iconphoto(True, self.img)
+        pad, on = S(24), PICK["on"]
+        self.header(w, pad)
+
+        top = tk.Frame(w, bg=BG)
+        top.pack(fill="x", padx=pad)
+        tk.Label(top, text="AGENT PICKING", bg=BG, fg=MUTE, font=self.f_label).pack(side="left")
+        tk.Label(top, text="ON" if on else "OFF", bg=BG, fg=GREEN if on else MUTE, font=self.f_label).pack(side="right")
+
+        if on:
+            link = pick_link(self.code)
+            im = qr_image(link, S(220))
+            card = tk.Frame(w, bg=CARD, highlightbackground=LINE, highlightthickness=1)
+            card.pack(fill="x", padx=pad, pady=(S(8), S(12)))
+            if im:
+                self.qr = ImageTk.PhotoImage(im)
+                tk.Label(card, image=self.qr, bg=CARD, bd=0).pack(pady=S(16))
+            else:
+                tk.Label(card, text="Use Copy link and open it on your phone.\n(Install the qrcode package to show a QR code here.)",
+                         bg=CARD, fg=MUTE, font=self.f_small, justify="center").pack(pady=S(22), padx=S(10))
+            tk.Label(w, text="Scan this with your phone camera. During agent select, that phone can hover and lock your agent. "
+                             "Anyone with this QR can pick for you, so don't share it. Your normal link code stays watch-only.",
+                     bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(fill="x", padx=pad)
+            row = tk.Frame(w, bg=BG)
+            row.pack(fill="x", padx=pad, pady=(S(14), 0))
+            row.columnconfigure((0, 1), weight=1, uniform="b")
+            self.plink_btn = Btn(row, "Copy link", lambda: self.copy_pick(link), self.k, self.f_btn, primary=True)
+            self.plink_btn.grid(row=0, column=0, sticky="ew", padx=(0, S(5)))
+            Btn(row, "New link", self.rotate_pick, self.k, self.f_btn, primary=False).grid(row=0, column=1, sticky="ew", padx=(S(5), 0))
+            Btn(w, "Turn off", lambda: self.toggle_pick(False), self.k, self.f_btn, primary=False).pack(
+                fill="x", padx=pad, pady=(S(10), 0))
+        else:
+            tk.Label(w, text="Turn this on to hover and lock your agent from your phone while you're in agent select. "
+                             "Your PC still does the picking, the phone only tells it which agent.",
+                     bg=BG, fg=TX, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(
+                fill="x", padx=pad, pady=(S(10), S(14)))
+            Btn(w, "Turn on", lambda: self.toggle_pick(True), self.k, self.f_btn, primary=True).pack(fill="x", padx=pad)
+
+        tk.Frame(w, bg=LINE, height=1).pack(fill="x", padx=pad, pady=(S(16), S(10)))
+        tk.Label(w, text="This uses the same game requests as clicking in the client. Riot doesn't officially support "
+                         "tools that act on the client, so use it at your own risk.",
+                 bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(
+            fill="x", padx=pad, pady=(0, pad))
+        self.place(w)
+
+    def toggle_pick(self, on):
+        if on and not messagebox.askyesno(
+                "Agent picking",
+                "A phone paired with the QR code will be able to hover and lock your agent during agent select.\n\n"
+                "Riot doesn't officially support tools that act on the client. Use it at your own risk.\n\nTurn it on?",
+                parent=self.pwin):
+            return
+        set_pick(on)
+        self.open_pick()
+
+    def rotate_pick(self):
+        if messagebox.askyesno("New link", "Phones paired with the current QR will stop working. Make a new one?", parent=self.pwin):
+            new_pick_key()
+            self.open_pick()
+
+    def copy_pick(self, link):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(link)
+        self.root.update()
+        self.plink_btn.set_text("Copied \u2713")
+        b = self.plink_btn
+        self.pwin.after(1600, lambda: b.winfo_exists() and b.set_text("Copy link"))
 
     def dark_titlebar(self, w):
         try:
@@ -548,9 +800,13 @@ def main():
             msgbox("Dhara Bota is already running.\n\nLook for the red icon near the clock (click the ^ arrow if it is hidden).")
         return
     guard.listen(4)
-    secret, first = load_conf()
+    conf, first = load_conf()
+    CONFIG.update(conf)
+    PICK.update(on=conf["pick"], ctrl=conf["ctrl"])
+    secret = conf["secret"]
     code = code_of(secret)
     stop = threading.Event()
+    riot = Riot()
     ui = Ui(code)
     ui.start()
 
@@ -571,6 +827,7 @@ def main():
 
     def quit_app(icon, item=None):
         stop.set()
+        KICK.set()
         icon.stop()
 
     menu = pystray.Menu(
@@ -579,10 +836,12 @@ def main():
         pystray.MenuItem("Copy code", lambda: copy(fmt(code))),
         pystray.MenuItem("Open website", lambda: webbrowser.open(SERVER)),
         pystray.Menu.SEPARATOR,
+        pystray.MenuItem(lambda item: f"Agent picking: {'On' if PICK['on'] else 'Off'}...", lambda: ui.show_pick()),
         pystray.MenuItem("Start with Windows", lambda: set_startup(not startup_on()), checked=lambda item: startup_on()),
         pystray.MenuItem("Quit", quit_app))
     icon = pystray.Icon(APP, icon_image(), APP, menu)
-    threading.Thread(target=sync_loop, args=(secret, icon, stop), daemon=True).start()
+    threading.Thread(target=sync_loop, args=(secret, riot, icon, stop), daemon=True).start()
+    threading.Thread(target=cmd_loop, args=(secret, riot, stop), daemon=True).start()
     if "--background" not in sys.argv:                            # Windows startup passes --background: stay in the tray
         ui.show()
     icon.run()
