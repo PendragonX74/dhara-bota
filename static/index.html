@@ -465,7 +465,7 @@ body{background:var(--bg)!important}
 .hlast{display:flex;align-items:center;gap:10px;padding:0;background:none;border:0;text-align:left;font-weight:700}.hlast img{width:36px;height:36px;border-radius:6px}.hlast small{display:block;color:var(--mute);font-weight:500}
 #hLive{margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;padding:9px 16px;font-weight:600}#hLive:hover{background:#ffffff0d}
 #pgLookup:has(#landing:not([hidden])){padding-bottom:0!important}
-body:has(#pgLookup:not([hidden]) #landing:not([hidden])) .topin .search{display:none}
+body:has(#pgLookup:not([hidden]) #landing:not([hidden])) .topin .search,body:has(#pgLive:not([hidden])) .topin .search{display:none}
 #pgLookup:has(#landing:not([hidden])) #msg:empty+#bar{margin:0}
 /* profile */
 #hero{--ag:#ff4655}#pgLookup .hero{background:linear-gradient(112deg,transparent 55%,color-mix(in srgb,var(--ag) 26%,transparent) 55.1%,transparent 96%)}
@@ -489,6 +489,16 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 #stageArt{transition:opacity .15s}#stageArt.wait{opacity:.15}
 #roster button:not(.ready) img{filter:grayscale(1) brightness(.6)}#roster button.on:not(.ready){animation:pulse .8s ease infinite alternate}@keyframes pulse{to{opacity:.4}}
 
+
+/* ===== mode dropdowns ===== */
+#modeSel{display:none}
+.chipsel{appearance:auto;-webkit-appearance:auto;cursor:pointer;outline:0;max-width:220px}.chipsel option,#modeSel option,#modeSel optgroup{background:#1a1d21;color:#f2f3f5}
+@media(max-width:700px){
+ #modes{display:none!important}
+ .sel{flex-wrap:wrap}
+ #modeSel{display:block;order:-1;flex:1 1 100%}
+ .sel select{flex:1 1 calc(50% - 4px)}
+}
 /* ===== mobile polish ===== */
 @media(max-width:900px){
  /* generic home: no single agent, just a neutral reticle behind the headline */
@@ -541,7 +551,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
  <div class="skel" id="skel" hidden></div>
 <div id="main" hidden>
  <div class="hero" id="hero"></div>
- <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="season"></select><select id="agentSel"></select></div></div>
+ <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="modeSel" aria-label="Game mode"></select><select id="season"></select><select id="agentSel"></select></div></div>
  <div class="tabs" id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="analysis">Analysis</button><button data-t="insights">Insights</button><button data-t="trends">Trends</button><button data-t="people">People</button><button data-t="records">Records</button><button data-t="matches">Matches</button></div>
  <div class="card empty" id="empty" hidden></div>
  <div data-p="overview"><div class="tiles" id="tiles"></div>
@@ -601,12 +611,13 @@ const sm=s=>/^e(\d+)a(\d+)$/i.exec(s||''),sLab=s=>sm(s)?`Episode ${sm(s)[1]} Act
 const f=(n,d=0)=>isFinite(n)?n.toFixed(d):'–',pct=(a,b)=>b?100*a/b:NaN,dt=m=>new Date(m.t),dstr=m=>dt(m).toLocaleDateString(),tm=ms=>`${Math.floor(ms/6e4)}:${String(Math.floor(ms/1e3)%60).padStart(2,'0')}`;
 const hrs=ms=>ms>=36e5?f(ms/36e5,1)+' h':f(ms/6e4)+' min';
 const DEF={'ACS':'Average combat score per round','K/D':'Kills divided by deaths','KAD ratio':'(Kills + assists) divided by deaths','Damage/round':'Average damage dealt per round','DDΔ/round':'Damage dealt minus damage taken, per round','Kills/round':'Average kills per round','Headshot %':'Share of shots that hit the head','KAST':'Rounds with a Kill, Assist, Survival or Trade','First bloods':'Rounds where they got the first kill','Flawless rounds':'Rounds won without losing a teammate','3K':'Rounds with exactly 3 kills','4K':'Rounds with exactly 4 kills','Aces':'Rounds with 5+ kills'};
+const modeLab=k=>k==='all'?'All modes':k==='other'?'All other modes':k==='o:unknown'?'Unknown':k.startsWith('o:')?mLab(k.slice(2)):mLab(k);
 let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'competitive',season:'all',agent:'all'};
 
 const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>{const i=$('#bar i');if(p===0){i.style.opacity=0;setTimeout(()=>{if(i.style.opacity==='0')i.style.width='0'},350)}else{i.style.opacity=1;i.style.width=(p*100)+'%'}};
 async function api(u){const r=await fetch(u);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
 function reset(){token++;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
-  $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel'])$('#'+id).innerHTML='';msg('');prog(0)}
+  $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel','modeSel'])$('#'+id).innerHTML='',delete $('#'+id).dataset.h;msg('');prog(0)}
 
 /* recent searches double as suggestions */
 const recents=()=>{try{return JSON.parse(localStorage.getItem('vt_recent2')||'[]')}catch(e){return[]}};
@@ -636,7 +647,7 @@ async function search(name,tag,fresh){reset();loadAssets();const my=token;$('#la
     for(const x of res){if(x.status==='rejected'){msg(`Stopped early: ${x.reason.message}. Showing ${ALL.length} games loaded so far.`,'warn');end=true;break}
       ALL.push(...x.value.matches);if(x.value.raw<10){end=true;break}}
     filters();softRender()}
-  if(my!==token)return;if(!ALL.some(m=>grp(m.mode)===S.mode))S.mode='all';filters();renderActive();prog(1);setTimeout(()=>prog(0),600);
+  if(my!==token)return;if(!ALL.some(inMode))S.mode='all';filters();renderActive();prog(1);setTimeout(()=>prog(0),600);
   if($('#msg').className!=='warn'){const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}}
 
 function mainAgent(){const o={};ALL.forEach(m=>{if(m.aid)(o[m.aid]??={n:0,name:m.agent}).n++});const e=Object.entries(o).sort((x,y)=>y[1].n-x[1].n)[0];return e?{id:e[0],name:e[1].name,share:100*e[1].n/ALL.length}:null}
@@ -652,17 +663,29 @@ function hero(){const a=P.account,m=P.mmr||{},c=m.current_data||{},h=m.highest_r
   <div><small>Current rank</small><b style="color:${col}">${esc(c.currenttierpatched||'Unranked')}</b>${rr!=null?`<div class="rrl"><strong>${rr}</strong><span class="u">&nbsp;RR</span>${d?`<span class="dp ${d>0?'up':'dn'}">${d>0?'▲ +':'▼ '}${d}</span>`:''}</div>`:''}
   ${h.tier?`<div class="peak mute">${bdg(h.tier)} Peak ${esc(h.patched_tier)}</div>`:''}</div></div><div></div></div>`}
 
-function filters(){if(P){hero();playChip()}const cnt={};ALL.forEach(m=>cnt[grp(m.mode)]=(cnt[grp(m.mode)]||0)+1);
-  $('#modes').innerHTML=`<button class="chip ${S.mode==='all'?'on':''}" data-m="all">All modes<small>${ALL.length}</small></button>`+Object.entries(cnt).sort((a,b)=>(a[0]==='other')-(b[0]==='other')||b[1]-a[1]).map(([k,n])=>`<button class="chip ${S.mode===k?'on':''}" data-m="${esc(k)}">${esc(mLab(k))}<small>${n}</small></button>`).join('');
-  const base=ALL.filter(m=>S.mode==='all'||grp(m.mode)===S.mode),ss=[...new Set(base.map(m=>m.season))].sort((a,b)=>sKey(b)-sKey(a));
+const inMode=m=>S.mode==='all'||grp(m.mode)===S.mode||S.mode==='o:'+m.mode;
+function setHTML(el,h){if(el.dataset.h===h)return;const fa=document.activeElement;if(fa&&el.contains(fa)&&fa.tagName==='SELECT')return;el.innerHTML=h;el.dataset.h=h} /* don't rebuild a dropdown while it is open */
+function filters(){if(P){hero();playChip()}
+  const cnt={},oc={};ALL.forEach(m=>{const g=grp(m.mode);cnt[g]=(cnt[g]||0)+1;if(g==='other')oc[m.mode]=(oc[m.mode]||0)+1});
+  const mains=Object.entries(cnt).filter(([k])=>k!=='other').sort((a,b)=>b[1]-a[1]),others=Object.entries(oc).sort((a,b)=>b[1]-a[1]),oOn=S.mode==='other'||S.mode.startsWith('o:');
+  const opt=(v,t,n)=>`<option value="${esc(v)}"${S.mode===v?' selected':''}>${esc(t)}${n!=null?' · '+n:''}</option>`;
+  const oopts=opt('other','All other modes',cnt.other)+others.map(([k,n])=>opt('o:'+k,modeLab('o:'+k),n)).join('');
+  /* desktop: chips for the main queues + one dropdown for everything else */
+  setHTML($('#modes'),`<button class="chip ${S.mode==='all'?'on':''}" data-m="all">All modes<small>${ALL.length}</small></button>`+mains.map(([k,n])=>`<button class="chip ${S.mode===k?'on':''}" data-m="${esc(k)}">${esc(mLab(k))}<small>${n}</small></button>`).join('')
+    +(others.length?`<select class="chip chipsel${oOn?' on':''}" id="otherSel" aria-label="Other modes"><option value="" disabled hidden${oOn?'':' selected'}>Other modes</option>${oopts}</select>`:''));
+  /* phones: one dropdown with every mode, shown next to the act and agent dropdowns */
+  setHTML($('#modeSel'),opt('all','All modes',ALL.length)+mains.map(([k,n])=>opt(k,mLab(k),n)).join('')+(others.length?`<optgroup label="Other modes">${oopts}</optgroup>`:''));
+  const base=ALL.filter(inMode),ss=[...new Set(base.map(m=>m.season))].sort((a,b)=>sKey(b)-sKey(a));
   $('#season').innerHTML='<option value="all">All acts</option>'+ss.map(s=>`<option value="${esc(s)}">${esc(sLab(s))}</option>`).join('');if(!ss.includes(S.season))S.season='all';$('#season').value=S.season;
   const ag=[...new Set(base.map(m=>m.agent).filter(Boolean))].sort();$('#agentSel').innerHTML='<option value="all">All agents</option>'+ag.map(s=>`<option>${esc(s)}</option>`).join('');if(!ag.includes(S.agent))S.agent='all';$('#agentSel').value=S.agent}
-$('#modes').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m){S.mode=m;shown=50;filters();renderActive()}};
+const setMode=v=>{if(!v)return;document.activeElement?.blur?.();S.mode=v;shown=50;filters();renderActive()};
+$('#modes').onclick=e=>{const m=e.target.closest('button[data-m]')?.dataset.m;if(m)setMode(m)};
+$('#modes').onchange=e=>{if(e.target.id==='otherSel')setMode(e.target.value)};$('#modeSel').onchange=e=>setMode(e.target.value);
 $('#season').onchange=e=>{S.season=e.target.value;shown=50;renderActive()};$('#agentSel').onchange=e=>{S.agent=e.target.value;shown=50;renderActive()};
 $('#tabs').onclick=e=>{const t=e.target.dataset?.t;if(!t)return;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));renderActive()};
 $('#more').onclick=()=>{shown+=50;renderActive()};
 
-const view=()=>ALL.filter(m=>(S.mode==='all'||grp(m.mode)===S.mode)&&(S.season==='all'||m.season===S.season)&&(S.agent==='all'||m.agent===S.agent)).sort((a,b)=>dt(b)-dt(a));
+const view=()=>ALL.filter(m=>inMode(m)&&(S.season==='all'||m.season===S.season)&&(S.agent==='all'||m.agent===S.agent)).sort((a,b)=>dt(b)-dt(a));
 function agg(ms){const s=k=>ms.reduce((t,m)=>t+(m[k]||0),0),R=s('rounds'),k=s('k'),d=s('d'),a=s('a'),w=ms.filter(m=>m.win===true).length,l=ms.filter(m=>m.win===false).length,sh=s('hs')+s('bs')+s('ls');
   return{n:ms.length,w,l,dr:ms.length-w-l,R,k,d,a,acs:s('score')/R,adr:s('dmg')/R,dd:(s('dmg')-s('dmgr'))/R,kd:k/d,kad:(k+a)/d,kpr:k/R,hs:pct(s('hs'),sh),kast:pct(s('kast'),R),win:pct(w,w+l),fb:s('fb'),flaw:s('flaw'),k3:s('k3'),k4:s('k4'),k5:s('k5'),time:s('len')}}
 const mavg=(v,n=10)=>v.map((_,i)=>{const x=v.slice(Math.max(0,i-n+1),i+1);return x.reduce((a,b)=>a+b,0)/x.length});
@@ -1042,7 +1065,7 @@ async function saveCard(btn){const ms=view();if(!P||!ms.length){msg('No games in
   text(a.name,64,132,100,'#f2f3f5',800,620);text('#'+a.tag,66,178,36,'#8b9098',600);
   if(rank)x.drawImage(rank,60,218,110,110);const rx=rank?190:64;text(c.currenttierpatched||'Unranked',rx,272,52,tc(c.currenttierpatched));if(c.ranking_in_tier!=null)text(c.ranking_in_tier+' RR',rx,312,30,'#8b9098',600);
   [[f(g.win)+'%','Win rate'],[f(g.acs),'ACS'],[f(g.kd,2),'K/D'],[f(g.hs)+'%','Headshots']].forEach(([v,l],i)=>{const px=64+i*160;text(v,px,436,64);text(l,px,468,24,'#8b9098',600)});
-  text(`${S.mode==='all'?'All modes':mLab(S.mode)}, ${S.season==='all'?'all acts':sLab(S.season)}, ${g.n} games${ag?', mains '+ag.name:''}`,64,540,28,'#cfd2d8',600,640);
+  text(`${modeLab(S.mode)}, ${S.season==='all'?'all acts':sLab(S.season)}, ${g.n} games${ag?', mains '+ag.name:''}`,64,540,28,'#cfd2d8',600,640);
   text('Dhara Bota',64,588,28,'#ff4655');
   cv.toBlob(b=>{btn.disabled=false;if(!b)return msg('The card could not be created in this browser.','warn');const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=`${a.name} card.png`;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),2000)})}
 
