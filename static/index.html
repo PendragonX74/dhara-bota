@@ -1058,7 +1058,7 @@ function renderLive(s){
   $('#lvSt').className='lvst'+(live?' on':'');
   const mp=LA.maps[s.map_id],mn=mp?(mp.name||mp):'';
   $('#lvMapName').textContent=has?mn:'';
-  $('#lvMap').textContent=has&&s.queue?mLab(s.queue):'';
+  $('#lvMap').textContent=has&&s.queue?mLab(s.queue)+(s.queue==='competitive'?'':' · stats from all modes'):'';
   $('#lvBanner').style.backgroundImage=has&&mp&&mp.splash?`url(${mp.splash})`:'';
   $('#lvScore').innerHTML=s.score?`<span class="lg">${s.score.ally}</span> <span class="mute">:</span> <span class="lb">${s.score.enemy}</span>`:'';
   $('#lvSide').innerHTML=sideChip(s);

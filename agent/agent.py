@@ -28,10 +28,11 @@ ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"      # must match livesync.py
 GLZ_RE = re.compile(rb"https://glz-([a-z0-9]+)-1\.([a-z0-9]+)\.a\.pvp\.net")
 HEARTBEAT = 25
 
-# Which side your team starts on. The client only says "Blue" or "Red". As far as I know Blue attacks first, but
-# if the site ever shows the wrong side in your first match, flip this one value and rebuild.
-BLUE_ATTACKS_FIRST = True
-HALF = {"competitive": 12, "unrated": 12, "premier": 12, "swiftplay": 4}     # rounds per half, by queue
+# Which side your team starts on. The client only says "Blue" or "Red". Checked in real matches: Red attacks first.
+# If the site ever shows the wrong side again, flip this one value and rebuild.
+BLUE_ATTACKS_FIRST = False
+HALF = {"competitive": 12, "unrated": 12, "premier": 12, "newmap": 12, "swiftplay": 4}   # rounds per half, by queue
+SIDES = set(HALF) | {"spikerush"}     # queues with attack/defend; spikerush only gets its start side (swap rule unknown)
 
 
 def code_of(secret):                               # must match livesync.code_of
@@ -44,11 +45,14 @@ fmt = lambda c: c[:4] + "-" + c[4:]
 def side_info(queue, start, score):
     """Side you are on right now, from your start side and the round score.
     Same info the game shows you. Unknown (None) in overtime and in queues without halves."""
-    n = HALF.get((queue or "").lower())
+    q = (queue or "").lower()
+    n = HALF.get(q)
     out = dict(side=None, start_side=None, round=None, half=None, swap=n)
-    if not start or not n:
+    if not start or q not in SIDES:
         return out
     out["start_side"] = start
+    if not n:                                       # known start side, but no rule for when it flips
+        return out
     if not score:                                   # agent select, or no score yet
         out["side"] = start
         return out
@@ -174,6 +178,15 @@ class Riot:
             pass
         return None
 
+    def reset(self):
+        """Forget tokens and connections so the next scan starts clean (used when reading the game keeps failing)."""
+        try:
+            self.http.close()
+        except Exception:
+            pass
+        self.http = requests.Session()
+        self.key = self.ctx = None
+
     def track(self, mid, score, pre):
         """Round history as a string like "WLWWL" (? = a round we did not see). Kept per match, a few bytes."""
         h = self.hist
@@ -281,28 +294,52 @@ def sync_loop(secret, icon, stop):
         UI_STATE.update(text=text, kind=kind)
         if text != shown:
             shown = text
-            icon.title = f"{APP} · {text}"
+            try:
+                icon.title = f"{APP} · {text}"
+            except Exception:                                # a tray hiccup must never kill the sync thread
+                pass
 
+    miss, miss_since = 0, 0.0                                # scans in a row that failed to read the game
     while not stop.is_set():
+        wait = 5
         try:
-            snap = riot.scan()
-        except Exception:
-            snap = None
-        wait = 10 if snap and snap["status"] == "no_client" else 3 if snap and snap["status"] == "live" else 5
-        if snap is not None:
-            sig = json.dumps({k: v for k, v in snap.items() if k != "phase_s"}, sort_keys=True)
+            try:
+                snap = riot.scan()
+            except Exception:
+                snap = None
             now = time.time()
-            if sig != sent or now - last_push >= HEARTBEAT:
-                res = push(snap if sig != sent else None)
-                if res is not None:
-                    last_push = now
-                    sent = sig
-                    if res.get("need"):
-                        sent = None                              # server lost our session: send everything again
-            tip("Can't reach the website" if fails else STATUS.get(snap["status"], ""),
-                "bad" if fails else "ok" if snap["status"] == "live" else "idle")
-        stop.wait(min(60, max(wait, 5 * fails)))
-
+            if snap is not None:
+                miss = 0
+                wait = 10 if snap["status"] == "no_client" else 3 if snap["status"] == "live" else 5
+                sig = json.dumps({k: v for k, v in snap.items() if k != "phase_s"}, sort_keys=True)
+                if sig != sent or now - last_push >= HEARTBEAT:
+                    res = push(snap if sig != sent else None)
+                    if res is not None:
+                        last_push = now
+                        sent = sig
+                        if res.get("need"):
+                            sent = None                      # server lost our session: send everything again
+                tip("Can't reach the website" if fails else STATUS.get(snap["status"], ""),
+                    "bad" if fails else "ok" if snap["status"] == "live" else "idle")
+            else:                                            # reading the game failed (token, timeout, odd reply)
+                if miss == 0:
+                    miss_since = now
+                miss += 1
+                if miss == 3:
+                    riot.reset()                             # start from fresh tokens and connections
+                if now - miss_since < 90 and now - last_push >= HEARTBEAT:
+                    res = push(None)                         # keep the session alive while we recover
+                    if res is not None:
+                        last_push = now
+                        if res.get("need"):
+                            sent = None
+                if fails:
+                    tip("Can't reach the website", "bad")
+                elif miss >= 3:
+                    tip("Can't read the game, retrying...", "bad")
+        except Exception:
+            pass                                             # whatever happened, this thread must keep running
+        stop.wait(min(20, max(wait, 5 * fails)))
 
 # ---------------------------------------------------------------- code window (matches the website's look)
 BG, CARD, CARD2, LINE = "#0f1012", "#15171a", "#1a1d21", "#25282d"

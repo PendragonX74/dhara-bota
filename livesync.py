@@ -37,6 +37,10 @@ def _s(v, n=64):
 def _i(v):
     return v if isinstance(v, int) and not isinstance(v, bool) and -1 < v < 10**6 else None
 
+def _scope(queue):
+    """Ranked lobbies show ranked form; every other queue shows form from all of a player's games."""
+    return "competitive" if (queue or "").lower() == "competitive" else "all"
+
 def _side(v):
     return v if v in ("attack", "defend") else None
 
@@ -136,7 +140,7 @@ def snapshot(s, roles):
     if c:
         out.update(stage=c["stage"], match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"],
                    side=c["side"], start_side=c["start_side"], round=c["round"], half=c["half"], swap=c["swap"],
-                   rounds=c["rounds"], phase_end=s.phase_end, players=[dict(p, stats=_stats.get(p["puuid"])) for p in c["players"]])
+                   rounds=c["rounds"], phase_end=s.phase_end, players=[dict(p, stats=_stats.get(f'{p["puuid"]}:{_scope(c["queue"])}')) for p in c["players"]])
     try:
         out["analysis"] = analysis.analyze(out, roles) if out["players"] else None
     except Exception as e:
@@ -149,24 +153,26 @@ def _kick(s):
     c = s.live
     if not c or c.get("region") is None:
         return
+    scope = _scope(c["queue"])
     for p in c["players"]:
         if p["hidden"] or not p["name"] or not p["tag"]:
             continue
-        st = _stats.get(p["puuid"])
+        key = f'{p["puuid"]}:{scope}'
+        st = _stats.get(key)
         if st and (st["state"] == "loading" or time.time() - st["t"] < 600):
             continue
-        _stats[p["puuid"]] = {"state": "loading", "t": time.time()}
-        t = asyncio.create_task(_enrich(p, c["region"]))
+        _stats[key] = {"state": "loading", "t": time.time()}
+        t = asyncio.create_task(_enrich(p, c["region"], scope, key))
         _tasks.add(t)
         t.add_done_callback(_tasks.discard)
 
 
-async def _enrich(p, region):
+async def _enrich(p, region, scope, key):
     henrik.background.set(True)   # people searching in the Lookup tab go first
     out = {"state": "ready", "t": time.time()}
     try:
         (ms, mj), (xs, xj) = await asyncio.gather(henrik.get_rank_record(region, p["puuid"]),
-                                                  henrik.get_matches(region, p["name"], p["tag"], 10, 0, "competitive"))
+                                                  henrik.get_matches(region, p["name"], p["tag"], 10, 0, "competitive" if scope == "competitive" else None))
         if ms == 200:
             d = mj.get("data") or {}
             cur, pk = d.get("current") or {}, d.get("peak") or {}
@@ -207,7 +213,7 @@ async def _enrich(p, region):
     except Exception as e:
         print("[enrich]", repr(e))
         out = {"state": "error", "t": time.time() - 540, "msg": "failed"}
-    _stats[p["puuid"]] = out
+    _stats[key] = out
     _sver[0] += 1
     if len(_stats) > 3000:                       # keep memory flat on a long-running server
         for k in sorted(_stats, key=lambda k: _stats[k]["t"])[:1000]:
