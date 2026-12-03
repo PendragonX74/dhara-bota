@@ -781,8 +781,23 @@ function deltas(ms){if(ms.length<15)return;const rc=agg(ms.slice(0,10)),pv=agg(m
   const M={'ACS':[x=>x.acs,1,0,''],'K/D':[x=>x.kd,1,2,''],'Damage / round':[x=>x.adr,1,1,''],'Win rate':[x=>x.win,1,1,'%'],'Headshot %':[x=>x.hs,1,1,'%'],'KAST':[x=>x.kast,1,1,'%']};
   document.querySelectorAll('#tiles .tile').forEach(t=>{const k=Object.keys(M).find(k=>t.querySelector('span')?.textContent.startsWith(k));if(!k)return;const [fn,,dp,u]=M[k],d=fn(rc)-fn(pv);if(!isFinite(d))return;
     t.querySelector('div:last-child').insertAdjacentHTML('beforeend',`<em class="${d>=0?'up':'dn'}">${d>=0?'▲ +':'▼ '}${f(d,dp)}${u} <small>last 10 vs prior</small></em>`)})}
+/* Rank estimate. Absolute ACS says almost nothing about rank (average ACS is about the same in every lobby), so this works relative to the lobby:
+   1. anchor = average rank of the lobbies you really play in (the matchmaker places you by hidden MMR), blended with your shown rank
+   2. offset = how you did against those exact players (ACS, damage, K/D as z-scores inside each match) plus your win rate,
+      shrunk by sample size, so a few games can't move it far. */
+function deserve(ms,cur){
+  const cg=ms.filter(m=>grp(m.mode)==='competitive'&&m.lt>=3&&m.z!=null&&m.rounds>=8).slice(0,50);
+  if(cg.length<5)return null;
+  let sw=0,sw2=0,sz=0,sl=0,ww=0,wins=0;
+  cg.forEach((m,i)=>{const w=.97**i;sw+=w;sw2+=w*w;sz+=w*m.z;sl+=w*m.lt;if(m.win!=null){ww+=w;wins+=w*m.win}});
+  const ne=sw*sw/sw2,zb=sz/sw,L=sl/sw,RHO=.3,SK=1.6;               /* RHO: how much one game's z reflects skill. SK: spread of skill in a lobby, in tiers */
+  const perfT=SK*RHO*zb/(RHO*RHO+(1-RHO*RHO)/ne);
+  const p=ww?clamp(wins/ww,.25,.75):.5,winT=-4*Math.log10(1/p-1)*(ne/(ne+25));
+  const anchor=cur>=3?.6*L+.4*cur:L,est=anchor+clamp(perfT+.4*winT,-4,4);
+  let want=Math.round(clamp(est,3,27));if(cur>=3)want=clamp(want,cur-5,cur+5);
+  return {want,L,zb,wr:ww?100*wins/ww:null,n:cg.length,conf:ne<10?'low':ne<25?'medium':'high'}}
 function insights(ms){const g=agg(ms),c=(P.mmr||{}).current_data||{},ps=perf(g),gm=ms.filter(m=>m.rounds>=8),
-  cur=c.currenttier||0,raw=3+clamp((g.acs-110)/180,0,1)*24,kk=g.n/(g.n+60),want=cur?Math.round(clamp(cur+kk*(raw-cur),cur-5,cur+5)):Math.round(raw),diff=cur?want-cur:0;
+  cur=c.currenttier||0,dv=deserve(ms,cur),want=dv?dv.want:cur,diff=dv?want-cur:0;
   const bars=[...gm.slice(0,30)].reverse().map(m=>perf(agg([m])));
   const hsG=gm.map(m=>100*m.hs/Math.max(1,m.hs+m.bs+m.ls)),acs=gm.map(m=>m.score/m.rounds),md=med(acs),mad=med(acs.map(v=>Math.abs(v-md)))||1,z=(Math.max(0,...acs)-md)/(1.4826*mad),
   mean=acs.reduce((a,b)=>a+b,0)/Math.max(1,acs.length),cv=Math.sqrt(acs.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,acs.length))/(mean||1),hot=hsG.filter(v=>v>=55).length/Math.max(1,hsG.length);
@@ -790,7 +805,7 @@ function insights(ms){const g=agg(ms),c=(P.mmr||{}).current_data||{},ps=perf(g),
   fair=gm.length<8?NaN:sig.reduce((a,s)=>a+s[1],0)/sig.length,vd=!isFinite(fair)?['Not enough games','var(--mute)']:fair>=85?['Clean','var(--win)']:fair>=65?['Worth a look','var(--gold)']:['Anomalous','var(--loss)'];
   const T=n=>TN[n]||'Unranked';
   $('#insights').innerHTML=`<div class="card"><h3>Performance score</h3><div class="sc2"><div class="pring" style="--p:${ps};--c:var(--ac2)"><b>${f(ps)}</b></div><div class="mute">Blend of ACS, K/D, KAST, damage, opening duels and win rate over ${g.n} games.</div></div><div class="pbars" title="Per-game score, oldest to latest">${bars.map(v=>`<i style="height:${Math.max(4,v)}%"></i>`).join('')}</div></div>
-  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">Based mainly on ACS, pulled toward your current rank by sample size and capped at ±5 tiers. Teammates and lobby strength are not counted, so read it as a nudge, not a verdict.</p></div>
+  <div class="card"><h3>Rank you deserve</h3><div class="vs"><div>${bdg(cur,'largeicon')}<small>Current</small><b>${esc(T(cur))}</b></div><div style="font-size:26px" class="${diff>0?'up':diff<0?'dn':''}">${diff>0?'▲':diff<0?'▼':'='}<br><small style="font-size:12px">${diff>0?'+':''}${diff} tiers</small></div><div>${bdg(want,'largeicon')}<small>Performance says</small><b style="color:${tc(T(want))}">${esc(T(want))}</b></div></div><p class="note">${dv?`Your lobbies average <b>${esc(T(Math.round(dv.L)))}</b> (${dv.n} ranked games). Against those players you score <b>${dv.zb>=0?'+':''}${dv.zb.toFixed(2)}σ</b> vs the lobby average (ACS, damage, K/D)${dv.wr!=null?` and win ${f(dv.wr)}%`:''}. Confidence: ${dv.conf}. It is relative to the lobby, so a good game against Immortals counts for more than the same game against Iron. Teammates and agent role are not adjusted, so read it as an estimate, not a verdict.`:'Needs at least 5 competitive games that include lobby data. Search the player again if games just loaded.'}</p></div>
   <div class="card"><h3>ARBITER · fair-play</h3><div class="sc2"><div class="pring" style="--p:${isFinite(fair)?fair:0};--c:${vd[1]}"><b>${isFinite(fair)?f(fair):'–'}</b></div><div><b style="color:${vd[1]};font-size:20px">${vd[0]}</b><div class="mute">Statistical anomaly check</div></div></div>
   ${sig.map(([l,v,t])=>`<div class="sig" style="--c:${v>=85?'var(--win)':v>=65?'var(--gold)':'var(--loss)'}"><div><span>${l}</span><span class="mute">${esc(t)}</span></div><i><u style="width:${v}%"></u></i></div>`).join('')}<p class="note">Signals only. High skill is not cheating, and this is no accusation.</p></div>`}
 

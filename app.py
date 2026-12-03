@@ -1,5 +1,5 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
-import asyncio, time
+import asyncio, math, time
 from pathlib import Path
 import aiohttp
 from datetime import datetime
@@ -83,6 +83,23 @@ def parse(m, puuid):
         if k["killer"]["puuid"] == puuid:
             w = (k.get("weapon") or {}).get("name") or "Ability"
             wp[w] = wp.get(w, 0) + 1
+    # lobby context for the rank estimate: how strong the lobby was, and how I did against exactly those players
+    rn = len(rounds) or rw + rl or 1
+    rk = [(p.get("tier") or {}).get("id") or 0 for p in m["players"]]
+    rk = [t for t in rk if t >= 3]
+    lt = round(sum(rk) / len(rk), 2) if len(rk) >= 5 else None
+    rows = {p["puuid"]: (p["stats"]["score"] / rn, p["stats"]["damage"]["dealt"] / rn,
+                         math.log((p["stats"]["kills"] + .5) / (p["stats"]["deaths"] + .5))) for p in m["players"]}
+    z = None
+    if len(rows) >= 6 and puuid in rows:
+        zs = []
+        for i in range(3):
+            col = [r[i] for r in rows.values()]
+            mu = sum(col) / len(col)
+            sd = (sum((x - mu) ** 2 for x in col) / len(col)) ** .5
+            if sd < 1e-9: zs = None; break
+            zs.append((rows[puuid][i] - mu) / sd)
+        if zs: z = round(sum(zs) / 3, 3)
     return dict(ppl=ppl, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
                 map=(md.get("map") or {}).get("name"), agent=(me.get("agent") or {}).get("name"),
                 season=(md.get("season") or {}).get("short"), tier=(me.get("tier") or {}).get("name"), tid=(me.get("tier") or {}).get("id"),
@@ -90,7 +107,7 @@ def parse(m, puuid):
                 k=st["kills"], d=st["deaths"], a=st["assists"], score=st["score"],
                 dmg=st["damage"]["dealt"], dmgr=st["damage"]["received"],
                 hs=st["headshots"], bs=st["bodyshots"], ls=st["legshots"],
-                kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5, cl=cl, fd=fd, dl=dl, kl=kl, dw=dw, dtb=dtb)
+                kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5, cl=cl, fd=fd, dl=dl, kl=kl, dw=dw, dtb=dtb, lt=lt, z=z)
 
 def _ms(v):
     """Normalise a unix-seconds, unix-ms or ISO date to milliseconds."""
