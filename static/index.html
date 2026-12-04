@@ -1031,7 +1031,7 @@ function liveRow(p){
   const form=r?r.form.map(([w,m])=>`<i class="fm ${w===true?'w':w===false?'l':''}" title="${esc(mLab(m))}"></i>`).join(''):s?.state==='error'?`<span class="lb">${esc(s.msg)}</span>`:ld?'<i class="sk sk-c w"></i>':'<span class="mute">no recent games</span>';
   return `<tr${cls}><td>${tile}</td>
   <td${bg}><div class="pc2"><span class="lk" data-n="${esc(p.name||'')}" data-t="${esc(p.tag||'')}"><b>${esc(p.name||'Unknown')}</b><span class="mute">#${esc(p.tag||'')}</span></span>${p.me?' <span class="pill r" style="padding:0 6px;font-size:10px">YOU</span>':''}${p.level?` <span class="lv">Lvl ${p.level}</span>`:''}</div></td>
-  <td>${ld&&!p.tier?'<i class="sk sk-c w"></i>':lrank(t)+rr+pl}</td>
+  <td>${ld&&!rk&&!p.tier?'<i class="sk sk-c w"></i>':lrank(t)+rr+pl}</td>
   <td>${s?.peak?lrank(s.peak.tier)+` <span class="mute">${esc(s.peak.season||'')}</span>`:ld?'<i class="sk sk-c w"></i>':'–'}</td>
   ${c(r?.kd,[1.2,.9],v=>v.toFixed(2))}${c(r?.acs,[250,180],v=>Math.round(v))}${c(r?.hs,[25,15],v=>v.toFixed(0)+'%')}${c(r?.kast,[75,65],v=>v.toFixed(0)+'%')}${c(r?.wr,[55,45],v=>v.toFixed(0)+'%')}
   <td>${form}</td><td>${(r?.agents||[]).map(a=>aimg(a.aid)).join('')}</td></tr>`}

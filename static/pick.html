@@ -50,7 +50,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cur small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.cur b{display:block;font:800 24px/1 var(--disp);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lockb{position:relative;flex:none;overflow:hidden;width:150px;height:52px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:800 20px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none}
 .lockb:disabled{background:var(--card2);color:var(--mute)}
-.lockb u{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffffff40;text-decoration:none}.lockb.hold u{width:100%;transition:width .7s linear}
+.lockb:not(:disabled):active{transform:scale(.97)}
+.lockb small:empty{display:none}
 .lockb em{position:relative;font-style:normal}.lockb small{display:block;position:relative;font:600 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;opacity:.8;text-transform:none;margin-top:3px}
 .locked .lockb{background:var(--gold);color:#241a00}
 /* toast */
@@ -64,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="view"></div>
 </div>
 <div class="bar" id="bar" hidden><div class="barin"><div class="cur" id="cur"></div>
-  <button class="lockb" id="lockb" type="button"><u></u><em>Lock in</em><small>hold</small></button></div></div>
+  <button class="lockb" id="lockb" type="button"><em>Lock in</em><small></small></button></div></div>
 <div id="toast" hidden></div>
 <script>
 const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -72,7 +73,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const icon=id=>`https://media.valorant-api.com/agents/${esc(id)}/displayicon.png`;
 const LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg>';
 const QN={competitive:'Competitive',unrated:'Unrated',swiftplay:'Swiftplay',spikerush:'Spike Rush',premier:'Premier',deathmatch:'Deathmatch',hurm:'Team Deathmatch',custom:'Custom'};
-let C='',K='',AG={},MAPS={},OWN=null,SKEW=0,LS=null,V=0,ROLE='All',PEND=null,BUSY=false,tok=0,lastKey='';
+let C='',K='',AG={},MAPS={},OWN=null,SKEW=0,LS=null,V=0,ROLE='All',PEND=null,BUSY=false,tok=0,lastKey='',LAT=0,LATT=0;
 
 /* ---- pairing: the link from the helper is /pick#c=CODE&k=KEY. Saved on this device, then removed from the address bar ---- */
 function readLink(){const h=new URLSearchParams(location.hash.slice(1));let c=(h.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),k=h.get('k')||'';
@@ -104,8 +105,13 @@ async function loop(){const my=++tok;V=0;
   try{await info()}catch(e){if(my!==tok)return;if(e.status===403)return screen('denied');if(e.status===404){screen('gone');await sleep(5000);if(my===tok)loop();return}}
   while(my===tok){
     try{const s=await req(`/api/live?code=${C}&v=${V}&wait=20`);if(my!==tok)return;
-      if(s.same){if(LS){LS.online=s.online;if(!s.online)render()}continue}
-      const was=isSel(LS);V=s.v;LS=s;if(isSel(s)&&!was)info().catch(e=>{if(e.status===403)screen('denied')});render()}
+      if(s.same){if(LS&&!(s.online===false&&Date.now()-LATT<60000)){LS.online=s.online;if(!s.online)render()}continue}
+      V=s.v;
+      /* older than what we already showed: a second server copy that missed the latest update, so ignore it */
+      /* (only while fresher news arrived in the last minute, so a helper that really went offline still shows) */
+      if(s.at&&LAT&&s.at<LAT-1&&Date.now()-LATT<60000)continue;
+      if(s.at&&s.at>LAT){LAT=s.at;LATT=Date.now()}
+      const was=isSel(LS);LS=s;if(isSel(s)&&!was)info().catch(e=>{if(e.status===403)screen('denied')});render()}
     catch(e){if(my!==tok)return;if(e.status===404){setSt(false,'Helper not found');screen('gone');await sleep(5000)}else{setSt(false,'Reconnecting…');await sleep(3000)}}}}
 
 function render(){const s=LS;if(!s)return;setSt(s.online,s.online?'Helper online':'Helper offline');
@@ -125,7 +131,7 @@ function render(){const s=LS;if(!s)return;setSt(s.online,s.online?'Helper online
       return`<button type="button" class="ag${id===cur?(PEND===id?' wait':' on'):''}${taken.has(id)?' taken':''}" data-id="${esc(id)}" style="${/^[0-9a-f]{6}/i.test(c||'')?'--c:#'+c.slice(0,6)+'55':''}"><span class="im"><img src="${icon(id)}" alt="" loading="lazy"></span><span>${esc(AG[id].name)}</span></button>`}).join('')||'<p style="color:var(--mute)">Loading agents…</p>'}</div>`;
     const a=AG[cur];$('#cur').innerHTML=cur?`<img src="${icon(cur)}" alt=""><div><small>${locked?'Locked in':PEND?'Sending…':'Hovering'}</small><b>${esc(a?a.name:'Agent')}</b></div>`:'<div><small>Your pick</small><b style="color:var(--mute)">Tap an agent</b></div>';
     const lb=$('#lockb');$('#bar').classList.toggle('locked',!!locked);lb.disabled=!!locked||!cur||!!PEND||BUSY||taken.has(cur);
-    lb.querySelector('em').textContent=locked?'Locked':'Lock in';lb.querySelector('small').textContent=locked?'good luck':'hold';$('#bar').hidden=false}
+    lb.querySelector('em').textContent=locked?'Locked':'Lock in';lb.querySelector('small').textContent=locked?'good luck':'';$('#bar').hidden=false}
   tick()}
 
 function tick(){const el=$('#timer');if(!el||!LS||!LS.phase_end)return el&&(el.textContent='');const left=Math.max(0,Math.round(LS.phase_end-(Date.now()/1e3+SKEW)));el.textContent=left;el.classList.toggle('low',left<=10)}
@@ -139,12 +145,9 @@ async function send(action,agent){BUSY=true;
 $('#view').addEventListener('click',e=>{const r=e.target.closest('[data-role]');if(r){ROLE=r.dataset.role;render();return}
   const b=e.target.closest('.ag');if(!b||BUSY)return;const m=me();if(!m||m.sel==='locked')return;
   if(m.agent_id===b.dataset.id)return;PEND=b.dataset.id;render();send('select',b.dataset.id)});
-/* hold the button for 0.7 s to lock, so a stray tap can never lock the wrong agent */
-{const lb=$('#lockb');let t=0;const stop=()=>{clearTimeout(t);lb.classList.remove('hold')};
-  lb.addEventListener('pointerdown',e=>{if(lb.disabled)return;e.preventDefault();lb.classList.add('hold');
-    t=setTimeout(()=>{lb.classList.remove('hold');const m=me(),id=m&&m.agent_id;if(!id)return toast('Hover an agent first',true);if(navigator.vibrate)navigator.vibrate(30);PEND=id;render();send('lock',id)},700)});
-  for(const ev of['pointerup','pointerleave','pointercancel'])lb.addEventListener(ev,stop);
-  lb.addEventListener('contextmenu',e=>e.preventDefault())}
+/* one tap locks the agent you are hovering (the button stays disabled until a hover is confirmed) */
+$('#lockb').addEventListener('click',()=>{if($('#lockb').disabled||BUSY)return;const m=me(),id=m&&m.agent_id;
+  if(!id)return toast('Hover an agent first',true);if(navigator.vibrate)navigator.vibrate(30);PEND=id;render();send('lock',id)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C&&K)loop();else tok++});
 
 /* ---- start ---- */

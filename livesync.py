@@ -58,6 +58,23 @@ def _scope(queue):
 def _side(v):
     return v if v in ("attack", "defend") else None
 
+def _rank(v):
+    """Rank the new helper reads straight from Riot. None for old helpers, so they keep the HenrikDev path."""
+    if not isinstance(v, dict):
+        return None
+    t = _i(v.get("tier"))
+    if t is None or t > 27:
+        return None
+    pk, ps = _i(v.get("peak")), v.get("peak_season")
+    return dict(tier=t, rr=_i(v.get("rr")), place=_i(v.get("place")) or None,
+                peak=pk if pk and 3 <= pk <= 27 else None,
+                peak_season=ps.lower() if isinstance(ps, str) and UUID.match(ps) else None)
+
+def _key(p, scope):
+    """Stats cache key. Players with a helper rank only need match history, so they get their own entry:
+    a viewer on an old helper in the same match still gets the full HenrikDev lookup."""
+    return f'{p["puuid"]}:{scope}' + (":r" if p.get("rank") else "")
+
 def clean(snap):
     st = snap.get("status")
     if st not in ("no_client", "waiting", "live"):
@@ -70,7 +87,8 @@ def clean(snap):
             continue
         ps.append(dict(puuid=p["puuid"], hidden=bool(p.get("hidden")), name=_s(p.get("name")), tag=_s(p.get("tag"), 16),
                        ally=bool(p.get("ally")), me=bool(p.get("me")), agent_id=(_s(p.get("agent_id")) or "").lower(),
-                       sel=_s(p.get("sel"), 16), card=_s(p.get("card")), level=_i(p.get("level")), tier=_i(p.get("tier"))))
+                       sel=_s(p.get("sel"), 16), card=_s(p.get("card")), level=_i(p.get("level")), tier=_i(p.get("tier")),
+                       rank=None if p.get("hidden") else _rank(p.get("rank"))))
     sc = snap.get("score")
     score = None
     if isinstance(sc, dict) and _i(sc.get("ally")) is not None and _i(sc.get("enemy")) is not None:
@@ -94,7 +112,7 @@ def clean(snap):
 class Session:
     def __init__(s, sh):
         s.sh, s.seen, s.v = sh, time.time(), 1
-        s.status, s.raw, s.live, s.phase_end = "no_client", None, None, None
+        s.status, s.raw, s.live, s.phase_end, s.at = "no_client", None, None, None, None
         s.pick, s.owned, s.cmd, s.acks = None, None, None, {}     # agent picking (None = turned off in the helper)
 
 
@@ -128,6 +146,9 @@ def accept(secret, snap, pick=None):
     s.seen = now
     _set_pick(s, pick)
     if snap is not None:
+        at = snap.get("at")
+        if isinstance(at, (int, float)) and not isinstance(at, bool):
+            s.at = float(at)                     # helper's clock; only ever compared with itself
         c = clean(snap)
         ph = c.pop("phase_s", None)
         s.phase_end = now + ph if ph else None
@@ -176,16 +197,31 @@ def bad_key(ip):
     return _limit(ip)
 
 
-def snapshot(s, roles):
+def _player(p, scope, shorts):
+    """One player for viewers: cached stats, with the helper's rank and peak filled in the moment they arrive."""
+    q = dict(p)
+    rk = q.pop("rank", None)
+    st = _stats.get(_key(p, scope))
+    if rk:
+        st = dict(st or {"state": "loading", "t": 0})
+        st["rank"] = dict(tier=rk["tier"], rr=rk["rr"], place=rk["place"])
+        if rk["peak"]:
+            st["peak"] = dict(tier=rk["peak"], season=(shorts or {}).get(rk["peak_season"]))
+        q["tier"] = rk["tier"]
+    q["stats"] = st
+    return q
+
+
+def snapshot(s, roles, shorts=None):
     on = online(s)
-    out = dict(v=ver(s), online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
+    out = dict(v=ver(s), at=s.at, online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
                map_id=None, queue=None, score=None, phase_end=None, players=[], analysis=None,
                side=None, start_side=None, round=None, half=None, swap=None, rounds="")
     c = s.live
     if c:
         out.update(stage=c["stage"], match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"],
                    side=c["side"], start_side=c["start_side"], round=c["round"], half=c["half"], swap=c["swap"],
-                   rounds=c["rounds"], phase_end=s.phase_end, players=[dict(p, stats=_stats.get(f'{p["puuid"]}:{_scope(c["queue"])}')) for p in c["players"]])
+                   rounds=c["rounds"], phase_end=s.phase_end, players=[_player(p, _scope(c["queue"]), shorts) for p in c["players"]])
     try:
         out["analysis"] = analysis.analyze(out, roles) if out["players"] else None
     except Exception as e:
@@ -252,7 +288,7 @@ def _kick(s):
     for p in c["players"]:
         if p["hidden"] or not p["name"] or not p["tag"]:
             continue
-        key = f'{p["puuid"]}:{scope}'
+        key = _key(p, scope)
         st = _stats.get(key)
         if st and (st["state"] == "loading" or time.time() - st["t"] < 600):
             continue
@@ -279,15 +315,19 @@ async def _enrich(p, region, scope, key):
     try:
         # Same mode value the Lookup tab sends ("all", never None), so the request is identical in shape.
         mode = "competitive" if scope == "competitive" else "all"
-        (ms, mj), (xs, xj) = await asyncio.gather(henrik.get_rank_record(region, p["puuid"]),
-                                                  henrik.get_matches(region, p["name"], p["tag"], 10, 0, mode))
-        if ms == 200:
+        if p.get("rank"):                        # new helper already sent rank + peak: only match history needed
+            ms, mj = 200, {}
+            xs, xj = await henrik.get_matches(region, p["name"], p["tag"], 10, 0, mode)
+        else:
+            (ms, mj), (xs, xj) = await asyncio.gather(henrik.get_rank_record(region, p["puuid"]),
+                                                      henrik.get_matches(region, p["name"], p["tag"], 10, 0, mode))
+        if ms == 200 and not p.get("rank"):
             d = mj.get("data") or {}
             cur, pk = d.get("current") or {}, d.get("peak") or {}
             lp = cur.get("leaderboard_placement")
             out["rank"] = dict(tier=(cur.get("tier") or {}).get("id"), rr=cur.get("rr"), place=lp.get("rank") if isinstance(lp, dict) else lp)
             out["peak"] = dict(tier=(pk.get("tier") or {}).get("id"), season=(pk.get("season") or {}).get("short"))
-        if (out.get("rank") or {}).get("tier") is None:
+        if not p.get("rank") and (out.get("rank") or {}).get("tier") is None:
             vs, vj = await henrik._get(f"/v2/by-puuid/mmr/{region}/{p['puuid']}")
             if vs == 200:
                 d = vj.get("data") or {}

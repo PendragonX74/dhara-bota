@@ -15,6 +15,8 @@ Built to stay out of the way of the game:
   * logins, region and version are cached, the big log file is read once
 """
 import base64, ctypes, hashlib, json, os, queue, re, secrets, socket, subprocess, sys, threading, time, webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 import requests, urllib3
 import pystray
@@ -197,6 +199,86 @@ class Riot:
         self.hist = {}                                      # round-by-round W/L of the current match
         self.pre_mid = None                                 # match id while you are in agent select (for picking)
         self.own, self.own_at = None, 0.0                   # (puuid, owned agent ids), cached
+        self.mmr = {}                                       # puuid -> (fetched at, rank dict or None)
+        self.acts, self.acts_at = None, 0.0                 # (current act id, {season id: start time})
+
+    # ------------------------------------------------ ranks straight from Riot (instant, no HenrikDev needed)
+    def acts_info(self, c):
+        """Current act and every season's start time, from the game's own content list. Cached for an hour."""
+        if self.acts and time.time() - self.acts_at < 3600:
+            return self.acts
+        try:
+            r = self.http.get(f"https://shared.{c['shard']}.a.pvp.net/content-service/v3/content", headers=c["h"], timeout=8)
+            if r.status_code == 200:
+                cur, starts = None, {}
+                for s in r.json().get("Seasons") or []:
+                    sid = str(s.get("ID") or "").lower()
+                    try:
+                        starts[sid] = datetime.fromisoformat(str(s.get("StartTime")).replace("Z", "+00:00")).timestamp()
+                    except ValueError:
+                        pass
+                    if str(s.get("Type")).lower() == "act" and s.get("IsActive"):
+                        cur = sid
+                if cur:
+                    self.acts, self.acts_at = (cur, starts), time.time()
+                    return self.acts
+        except (requests.RequestException, ValueError, AttributeError):
+            pass
+        self.acts_at = time.time() - 3300                   # failed: try again in about 5 minutes
+        return self.acts
+
+    @staticmethod
+    def peak(seasons, starts):
+        """Highest tier ever won a game at (Riot's own definition of peak) and the act it happened in.
+        Acts before Episode 5 used old numbers for Immortal/Radiant (21-24): they are shifted to today's 24-27."""
+        best = (0, 0.0, None)
+        for sid, si in seasons.items():
+            start = starts.get(sid.lower(), 0.0)
+            old = 0 < start < 1655769600                    # before Episode 5 Act 1 (June 2022), when Ascendant arrived
+            for t, n in (si.get("WinsByTier") or {}).items():
+                try:
+                    t = int(t)
+                except ValueError:
+                    continue
+                if not n or t < 3:
+                    continue
+                if old and t >= 21:
+                    t += 3
+                t = min(t, 27)
+                if (t, start) > best[:2]:
+                    best = (t, start, sid.lower())
+        return best[0] or None, best[2]
+
+    def ranks(self, c, puuids):
+        """Rank, RR, leaderboard place and peak for these players. One request each, 5 at a time, cached 15 min."""
+        cur = self.acts_info(c)
+        if not cur or not puuids:
+            return {}
+        act, starts = cur
+        now = time.time()
+        need = [u for u in puuids if not (u in self.mmr and now - self.mmr[u][0] < 900)]
+        if need:
+            def one(u):
+                try:
+                    r = self.http.get(f"https://pd.{c['shard']}.a.pvp.net/mmr/v1/players/{u}", headers=c["h"], timeout=6)
+                    return u, r.json() if r.status_code == 200 else None
+                except (requests.RequestException, ValueError):
+                    return u, None
+            with ThreadPoolExecutor(5) as ex:
+                for u, d in ex.map(one, need):
+                    if not isinstance(d, dict):
+                        self.mmr[u] = (now - 840, None)     # failed: HenrikDev covers it, retry in a minute
+                        continue
+                    seasons = ((d.get("QueueSkills") or {}).get("competitive") or {}).get("SeasonalInfoBySeasonID") or {}
+                    si = next((v for k, v in seasons.items() if k.lower() == act), None) or {}
+                    tier = si.get("CompetitiveTier") or 0
+                    rr, lb = si.get("RankedRating"), si.get("LeaderboardRank")
+                    pt, ps = self.peak(seasons, starts)
+                    self.mmr[u] = (now, dict(tier=int(tier), rr=rr if tier and isinstance(rr, int) else None,
+                                             place=lb if isinstance(lb, int) and lb > 0 else None, peak=pt, peak_season=ps))
+            if len(self.mmr) > 500:
+                self.mmr = {u: v for u, v in self.mmr.items() if u in puuids}
+        return {u: self.mmr[u][1] for u in puuids if u in self.mmr and self.mmr[u][1]}
 
     def context(self, port, pw):
         if self.key != (port, pw):                          # Riot client was (re)started
@@ -295,6 +377,16 @@ class Riot:
                 self.pre_mid = None
                 return {"status": "no_client"}                   # client open, Valorant not started yet
             glz = f"https://glz-{c['region']}-1.{c['shard']}.a.pvp.net"
+            # Still in the same agent select? Read that match directly: one request instead of two.
+            if self.pre_mid:
+                r = self.http.get(f"{glz}/pregame/v1/matches/{self.pre_mid}", headers=c["h"], timeout=8)
+                if r.status_code == 200:
+                    return self.snapshot(c, "Agent select", "pregame", self.pre_mid, r.json())
+                if r.status_code in (401, 403):
+                    self.ctx = None
+                    return None
+                if r.status_code != 404:
+                    return None                                  # rate limit / server hiccup: keep the last state
             order = (("In match", "core-game"), ("Agent select", "pregame")) if self.last == "core-game" else \
                     (("Agent select", "pregame"), ("In match", "core-game"))
             for stage, base in order:
@@ -302,12 +394,16 @@ class Riot:
                 if r.status_code in (401, 403):
                     self.ctx = None                              # token expired: fetch a new one next time
                     return None
+                if r.status_code == 404:
+                    continue                                     # 404 is the only real "not in this stage"
                 if r.status_code != 200:
-                    continue
+                    return None                                  # 429 / 5xx: never report "waiting" because of it
                 mid = r.json()["MatchID"]
                 r = self.http.get(f"{glz}/{base}/v1/matches/{mid}", headers=c["h"], timeout=8)
-                if r.status_code != 200:
+                if r.status_code == 404:
                     continue
+                if r.status_code != 200:
+                    return None
                 self.last = base
                 return self.snapshot(c, stage, base, mid, r.json())
             self.pre_mid = None
@@ -335,6 +431,10 @@ class Riot:
                 self.names.clear()
             for n in (nr.json() if nr.ok else []):
                 self.names[n["Subject"]] = (n["GameName"], n["TagLine"])
+        try:
+            rk = self.ranks(c, [p["Subject"] for p in players if not hide(p)])   # hidden players stay hidden
+        except Exception:
+            rk = {}
         out = []
         for p in players:
             ident, nm = p.get("PlayerIdentity") or {}, self.names.get(p["Subject"])
@@ -342,7 +442,7 @@ class Riot:
                 ally=base == "pregame" or p.get("TeamID") == my_team, me=p["Subject"] == c["me"],
                 agent_id=(p.get("CharacterID") or "").lower(), sel=p.get("CharacterSelectionState"),
                 card=ident.get("PlayerCardID"), level=None if ident.get("HideAccountLevel") else ident.get("AccountLevel"),
-                tier=p.get("CompetitiveTier")))
+                tier=p.get("CompetitiveTier"), rank=rk.get(p["Subject"])))
         out.sort(key=lambda p: not p["ally"])
         start = None
         if my_team in ("Blue", "Red"):
@@ -424,8 +524,9 @@ def sync_loop(secret, riot, icon, stop):
                 miss = 0
                 wait = 10 if snap["status"] == "no_client" else 3 if snap["status"] == "live" else 5
                 if PICK["on"] and riot.pre_mid:
-                    wait = 1.5                               # agent select with picking on: show picks quickly
-                sig = json.dumps({k: v for k, v in snap.items() if k != "phase_s"}, sort_keys=True)
+                    wait = 2                                 # agent select with picking on: quick, but under Riot's rate limit
+                snap["at"] = round(now, 2)                   # when this was read: lets the site drop stale copies
+                sig = json.dumps({k: v for k, v in snap.items() if k not in ("phase_s", "at")}, sort_keys=True)
                 if sig != sent or now - last_push >= HEARTBEAT or PICK["dirty"]:
                     res = push(snap)                         # heartbeats carry the full lobby too (about 3 KB)
                     if res is not None:
@@ -451,6 +552,8 @@ def sync_loop(secret, riot, icon, stop):
                     tip("Can't reach the website", "bad")
                 elif miss >= 3:
                     tip("Can't read the game, retrying...", "bad")
+                if riot.pre_mid:
+                    wait = 3                                 # hiccup in agent select: retry soon, not in 5 s
         except Exception:
             pass                                             # whatever happened, this thread must keep running
         KICK.wait(min(20, max(wait, 5 * fails)))

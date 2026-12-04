@@ -1,5 +1,5 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
-import asyncio, math, time
+import asyncio, math, re, time
 from pathlib import Path
 import aiohttp
 from datetime import datetime
@@ -212,6 +212,27 @@ def _season(items):
             return dict(start=x["startTime"], end=x["endTime"], label=lab or "Current act")
     return dict(start=None, end=None, label="Current act")
 
+def _shorts(items):
+    """Act id -> HenrikDev-style label ("e11a6"), so peaks from the helper read the same as the rest of the site.
+    Episodes are numbered by their name when it has one, otherwise by order (2025's yearly season is e10, and so on)."""
+    items = [x for x in items or [] if isinstance(x, dict) and x.get("uuid")]
+    eps = sorted((x for x in items if "Episode" in (x.get("type") or "")), key=lambda x: x.get("startTime") or "")
+    out, n = {}, 0
+    for ep in eps:
+        m = re.search(r"EPISODE\s*(\d+)", ep.get("displayName") or "", re.I)
+        n = int(m.group(1)) if m else n + 1
+        acts = sorted((x for x in items if x.get("parentUuid") == ep["uuid"] and "Act" in (x.get("type") or "")),
+                      key=lambda x: x.get("startTime") or "")
+        for j, a in enumerate(acts, 1):
+            out[a["uuid"].lower()] = f"e{n}a{j}"
+    return out
+
+async def season_shorts():
+    try:
+        return await cached("season_shorts", 86400, lambda: vapi("/seasons"), _shorts)
+    except HTTPException:
+        return {}
+
 @app.get("/api/season")
 async def season():
     return await cached("season", 3600, lambda: vapi("/seasons"), _season)
@@ -362,4 +383,4 @@ async def live(request: Request, code: str, v: int = 0, wait: int = 0):
         roles = {k.lower(): ag.get("role") for k, ag in (await live_assets())["agents"].items()}
     except Exception:
         roles = {}
-    return livesync.snapshot(s, roles)
+    return livesync.snapshot(s, roles, await season_shorts())
