@@ -39,15 +39,16 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SERVER = os.environ.get("DHARA_SERVER", "https://dhara-bota.vercel.app/").rstrip("/")   # <- your website
 APP = "Dhara Bota"
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 UA = f"DharaBota/{VERSION}"
-# Agent picking is the one feature with real account-ban risk. Set this to False before building a copy for OTHER
-# people: the feature (menu entry, window, command handling) is then gone completely.
+# Agent picking has real account-ban risk, so it is OFF by default, switches itself off on every restart, and
+# needs a big warning + a ticked box before it can be turned on. One build with this feature goes to everyone.
+# Set False only if you ever want to ship a copy where the feature does not exist at all.
 ALLOW_PICKING = True
 # Auto-update: paste the public key that `python release.py keygen` prints (it fills this in for you).
 # Empty = this build never updates itself. Updates are only installed if signed by YOUR secret key.
 UPDATE_PUBKEY = "VHfB154JapGsQiiZSLaW/iV3KwK9hFyzz8dCQi92z1M="
-CHANNEL = "owner" if ALLOW_PICKING else "friends"     # friends' builds only ever get friends' builds
+CHANNEL = "friends"                                  # the single release channel: one build for everyone
 LOCAL = os.environ.get("LOCALAPPDATA", "")
 CONF_DIR = os.path.join(os.environ.get("APPDATA", "."), "DharaBota")
 CONF = os.path.join(CONF_DIR, "agent.json")

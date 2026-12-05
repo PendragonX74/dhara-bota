@@ -1,19 +1,17 @@
-"""Dhara Bota release tool: signs a new helper exe so friends' helpers can update themselves safely.
+"""Dhara Bota release tool. Everyone (you and friends) runs the same single-file exe, and it updates itself.
 
-Only YOU run this, on your own PC. It needs no extra packages.
+You normally never run this by hand: double-click "Dhara Bota Publish.bat". It runs  python release.py  which
+  - pushes your website/code changes to GitHub (Vercel puts them live in about a minute), and
+  - if agent.py changed since the last release: bumps the version, builds the exe, signs it, uploads it to a
+    GitHub release and pushes release.json, so every helper updates itself within ~6 hours.
 
-  One time:          python release.py keygen
-                     (makes your secret signing key and writes the matching public key into agent.py)
-
-  Every release:     1. bump VERSION in agent.py, build the exe (friends' build: ALLOW_PICKING = False, --onefile)
-                     2. upload the exe to a GitHub release (public repo) and copy the file's download link
-                     3. python release.py sign dist\\DharaBota.exe --url <that link>
-                     4. commit + push release.json  ->  Vercel redeploys, helpers see the update within ~6 hours
+  One time:    python release.py keygen     (makes your secret signing key, writes the public key into agent.py)
+  Test build:  python release.py build      (dist\\DharaBota.exe on your PC, publishes nothing)
 
 The secret key lives in your user folder (never in the project, so it can't be pushed to GitHub by accident).
 Back it up. Without it you can't publish updates, and friends would need a new exe sent by hand once.
 """
-import argparse, base64, hashlib, json, os, re, sys
+import argparse, base64, hashlib, json, os, re, shutil, subprocess, sys, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".dharabota", "release_key.secret")
@@ -165,21 +163,31 @@ def keygen(args):
         print('agent.py not found next to this script. Put it in yourself:  UPDATE_PUBKEY = "' + pub + '"')
 
 
-FRIENDS_DIR = os.path.join(HERE, "build_friends")
-
-
-def prepare(args):
-    """Makes build_friends/agent.py: your agent.py with agent picking switched off. Your own agent.py is not touched."""
+# ---------------------------------------------------------------- one build for everyone
+def src_hash():
+    """Fingerprint of agent.py without the VERSION line. If it differs from the last release, friends need a new exe."""
     src = open(AGENT, encoding="utf-8").read()
-    if re.search(r'^UPDATE_PUBKEY\s*=\s*""', src, re.M):
-        sys.exit("UPDATE_PUBKEY in agent.py is empty. Run first:  python release.py keygen")
-    out, n = re.subn(r"^ALLOW_PICKING\s*=\s*True\b", "ALLOW_PICKING = False", src, count=1, flags=re.M)
-    if not re.search(r"^ALLOW_PICKING = False\b", out, re.M):
-        sys.exit("Could not find the ALLOW_PICKING line in agent.py")
-    os.makedirs(FRIENDS_DIR, exist_ok=True)
-    with open(os.path.join(FRIENDS_DIR, "agent.py"), "w", encoding="utf-8") as f:
-        f.write(out)
-    print(f"Friends' copy ready (agent picking removed), version {agent_value('VERSION')}")
+    src = re.sub(r"^VERSION\s*=.*$", "", src, flags=re.M)
+    return hashlib.sha256(src.encode()).hexdigest()
+
+
+def load_release():
+    try:
+        d = json.load(open(RELEASE_JSON))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def build_exe():
+    """The one and only build: a single exe (it can update itself), with agent picking included."""
+    run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "requests", "pystray", "pillow", "qrcode", "pyinstaller"])
+    run([sys.executable, "-c", "from agent import icon_image; icon_image().save('icon.ico', sizes=[(16,16),(32,32),(48,48),(256,256)])"])
+    run([sys.executable, "-m", "PyInstaller", "--onefile", "--noconsole", "--clean", "--noconfirm", "--name", "DharaBota",
+         "--icon", os.path.join(HERE, "icon.ico"), "--distpath", os.path.join(HERE, "dist"),
+         "--workpath", os.path.join(HERE, "build", "work"), "--specpath", os.path.join(HERE, "build"),
+         "--exclude-module", "numpy", "--exclude-module", "unittest", AGENT])
+    return os.path.join(HERE, "dist", "DharaBota.exe")
 
 
 def sign_cmd(args):
@@ -189,45 +197,187 @@ def sign_cmd(args):
         sys.exit("Could not read VERSION from agent.py. Pass it:  --version 1.3.0")
     if not args.url.startswith("https://"):
         sys.exit("--url must be an https:// link straight to the exe")
-    built = os.path.join(FRIENDS_DIR, "agent.py")
-    built_from_prepare = os.path.exists(built) and re.search(r"^ALLOW_PICKING = False\b", open(built, encoding="utf-8").read(), re.M)
-    if args.channel == "friends" and agent_value("ALLOW_PICKING") == "True" and not built_from_prepare:
-        print("WARNING: agent.py has ALLOW_PICKING = True right now. Only continue if this exe was BUILT with it False.")
-        if input("Type yes to continue: ").strip().lower() != "yes":
-            sys.exit("Stopped.")
     data = open(args.exe, "rb").read()
     m = dict(version=version, url=args.url, sha256=hashlib.sha256(data).hexdigest(), size=len(data), notes=args.notes or "")
-    m["sig"] = base64.b64encode(sign(seed, release_message(args.channel, m))).decode()
-    assert verify(public_key(seed), release_message(args.channel, m), base64.b64decode(m["sig"]))
+    m["sig"] = base64.b64encode(sign(seed, release_message("friends", m))).decode()
+    assert verify(public_key(seed), release_message("friends", m), base64.b64decode(m["sig"]))
     pub = agent_value("UPDATE_PUBKEY")
     if pub and pub != base64.b64encode(public_key(seed)).decode():
         print("WARNING: agent.py's UPDATE_PUBKEY is not your current key. Helpers built with it will refuse this update.")
-    try:
-        rel = json.load(open(RELEASE_JSON))
-    except (OSError, ValueError):
-        rel = {}
-    rel[args.channel] = m
+    rel = load_release()
+    rel["friends"] = m
+    rel["_agent_src"] = src_hash()          # remembers which agent.py this release was built from
     with open(RELEASE_JSON, "w") as f:
         json.dump(rel, f, indent=2)
         f.write("\n")
-    print(f"Signed {os.path.basename(args.exe)} v{version} for '{args.channel}' ({len(data) / 2**20:.1f} MB).")
-    print(f"Updated {RELEASE_JSON}. Make sure the exe is already uploaded at the link, then commit + push release.json.")
+    print(f"Signed {os.path.basename(args.exe)} v{version} ({len(data) / 2**20:.1f} MB) and updated {RELEASE_JSON}.")
+
+
+# ---------------------------------------------------------------- one-click publishing (used by Dhara Bota Publish.bat)
+def vtuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return ()
+
+
+def run(cmd, cwd=HERE):
+    print("\n> " + " ".join(f'"{c}"' if " " in c else c for c in cmd))
+    r = subprocess.run(cmd, cwd=cwd)
+    if r.returncode:
+        raise SystemExit(f"\nStopped: that step failed (code {r.returncode}). Nothing was published.")
+
+
+def out(cmd, cwd):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def ask(q, default=""):
+    try:
+        a = input(f"{q}" + (f" [{default}]" if default else "") + ": ").strip()
+    except EOFError:
+        a = ""
+    return a or default
+
+
+def git_root():
+    root = out(["git", "rev-parse", "--show-toplevel"], HERE)
+    if not root:
+        sys.exit("This folder is not inside your git project.")
+    return root
+
+
+def repo_slug(root):
+    m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", out(["git", "remote", "get-url", "origin"], root))
+    if not m:
+        sys.exit("Could not find your GitHub repository (git remote 'origin').")
+    return m.group(1)
+
+
+def set_version(v):
+    raw = open(AGENT, "rb").read().decode("utf-8")          # bytes, so Windows line endings stay as they are
+    new, n = re.subn(r'^VERSION\s*=\s*"[^"]*"', f'VERSION = "{v}"', raw, count=1, flags=re.M)
+    if not n:
+        sys.exit("Could not find the VERSION line in agent.py")
+    open(AGENT, "wb").write(new.encode("utf-8"))
+
+
+def ignore_build_files(root):
+    """Keeps build output (a 20 MB exe, temp folders, your secret icon cache) out of git."""
+    path = os.path.join(root, ".gitignore")
+    try:
+        have = open(path, encoding="utf-8").read()
+    except OSError:
+        have = ""
+    want = [x for x in ("dist/", "dist_friends/", "build/", "build_friends/", "icon.ico", "__pycache__/", "*.spec")
+            if x not in have.split()]
+    if want:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(("\n" if have and not have.endswith("\n") else "") + "\n".join(want) + "\n")
+
+
+def git_publish(root, msg):
+    run(["git", "add", "."], root)
+    if not out(["git", "status", "--porcelain"], root):
+        print("\nNothing changed, so there was nothing to push.")
+        return
+    run(["git", "commit", "-m", msg], root)
+    run(["git", "push"], root)
+
+
+def auto_message(root, prefix="update"):
+    names = [os.path.basename(l[3:].strip().strip('"').split(" -> ")[-1]) for l in out(["git", "status", "--short"], root).splitlines()]
+    names = [n for n in dict.fromkeys(names) if n]
+    return f"{prefix}: " + ", ".join(names[:4]) + (f" +{len(names) - 4} more" if len(names) > 4 else "") if names else prefix
+
+
+def next_version(cur):
+    rel = (load_release().get("friends") or {}).get("version")
+    base = max([cur, rel] if rel else [cur], key=vtuple)
+    parts = base.split(".")
+    return ".".join(parts[:-1] + [str(int(parts[-1]) + 1)]) if re.fullmatch(r"\d+(\.\d+)+", base) else "1.0.0"
+
+
+def ship(root, notes):
+    """New helper version: bump, build, sign, upload to GitHub, push. Stops safely (and undoes the bump) on any error."""
+    slug = repo_slug(root)
+    load_seed()
+    cur = agent_value("VERSION") or "0.0.0"
+    v = next_version(cur)
+    print(f"\nHelper code changed: building version {v} (was {cur}).")
+    set_version(v)
+    try:
+        exe = build_exe()
+    except SystemExit:
+        set_version(cur)
+        print(f"VERSION put back to {cur}.")
+        raise
+    sign_cmd(argparse.Namespace(exe=exe, url=f"https://github.com/{slug}/releases/latest/download/DharaBota.exe",
+                                version=v, notes=notes))
+    gh, uploaded = shutil.which("gh"), False
+    if gh:
+        print("\nUploading to GitHub...")
+        r = subprocess.run([gh, "release", "create", "v" + v, exe, "--repo", slug, "--title", f"Dhara Bota {v}",
+                            "--notes", notes or f"Dhara Bota {v}", "--latest"], cwd=HERE)
+        if r.returncode:   # tag already exists from an earlier attempt: replace the file on it
+            r = subprocess.run([gh, "release", "upload", "v" + v, exe, "--repo", slug, "--clobber"], cwd=HERE)
+        uploaded = r.returncode == 0
+        if not uploaded:
+            print("The GitHub upload didn't work (not logged in? run:  gh auth login). Doing it by hand instead:")
+    if not uploaded:
+        print(f"\n1. Your browser opens GitHub's new-release page and a folder with the exe opens.")
+        print(f"2. Tag: v{v}  -  drag DharaBota.exe in  -  tick 'Set as the latest release'  -  Publish release.")
+        webbrowser.open(f"https://github.com/{slug}/releases/new?tag=v{v}&title=Dhara%20Bota%20{v}")
+        try:
+            os.startfile(os.path.dirname(exe))
+        except (AttributeError, OSError):
+            pass
+        if ask("\nType done once it's published (anything else stops here, nothing is pushed)", "").lower() != "done":
+            sys.exit(f"\nStopped before pushing. Once v{v} is uploaded on GitHub, run this again and it will just push.")
+    git_publish(root, auto_message(root, f"release {v}") + (f" ({notes})" if notes else ""))
+    print(f"\nDONE. Helper {v} is out and the website is updated. Friends get the update within about 6 hours (or on restart).")
+    return v
+
+
+def publish_cmd(args):
+    """The one command: works out what you changed and does the right thing, with no questions about versions."""
+    root = git_root()
+    ignore_build_files(root)
+    changed = out(["git", "status", "--short"], root)
+    helper_changed = load_release().get("_agent_src") != src_hash()
+    if not changed and not helper_changed:
+        print("Nothing new since the last publish.")
+        return
+    print("Changed files:\n" + (changed or "(none)") + "\n")
+    if helper_changed:
+        ship(root, args.notes if args.notes is not None else ask("What's new for friends? One line, or just Enter to skip", ""))
+    else:
+        git_publish(root, auto_message(root))
+        print("\nPushed. The website is live with it in about a minute. (The helper didn't change, so friends need nothing.)")
+
+
+def build_cmd(args):
+    """Just builds dist\\DharaBota.exe on your PC for testing. Publishes nothing."""
+    exe = build_exe()
+    print(f"\nBuilt {exe}")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Sign Dhara Bota helper releases")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    ap = argparse.ArgumentParser(description="Dhara Bota: one-click publishing and update signing")
+    sub = ap.add_subparsers(dest="cmd")
     k = sub.add_parser("keygen", help="one time: make your signing key and put the public key into agent.py")
     k.add_argument("--force", action="store_true")
-    sub.add_parser("prepare", help="make build_friends/agent.py with agent picking off (used by release_friends.bat)")
-    s = sub.add_parser("sign", help="sign a built exe and write release.json")
+    p = sub.add_parser("publish", help="(default) push website changes; if agent.py changed, also release a new helper")
+    p.add_argument("--notes", help="what's new, shown to friends in the update prompt")
+    sub.add_parser("build", help="build dist\\DharaBota.exe for local testing only")
+    s = sub.add_parser("sign", help="advanced: sign an already built exe and write release.json")
     s.add_argument("exe")
     s.add_argument("--url", required=True, help="direct https download link of the uploaded exe")
-    s.add_argument("--channel", default="friends", choices=["friends", "owner"])
     s.add_argument("--version", help="defaults to VERSION in agent.py")
     s.add_argument("--notes", help="short text shown in the update prompt")
-    a = ap.parse_args()
-    {"keygen": keygen, "prepare": prepare, "sign": sign_cmd}[a.cmd](a)
+    a = ap.parse_args(sys.argv[1:] or ["publish"])
+    {"keygen": keygen, "publish": publish_cmd, "build": build_cmd, "sign": sign_cmd}[a.cmd](a)
 
 
 if __name__ == "__main__":
