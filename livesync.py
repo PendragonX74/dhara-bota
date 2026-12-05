@@ -23,6 +23,7 @@ ONLINE_FOR, KEEP_FOR, MAX_SESSIONS = 75, 6 * 3600, 5000   # 75 s: three missed 2
 CMD_TTL = 8                                     # a pick the helper hasn't collected within 8 s is dropped
 
 SESSIONS, _stats, _tasks, _miss = {}, {}, set(), {}
+_refreshing = set()   # stats keys being re-fetched quietly (the old numbers stay on screen meanwhile)
 _sver = [0]        # bumps whenever some player's stats finish loading
 _purged = 0.0
 
@@ -74,6 +75,18 @@ def _key(p, scope):
     """Stats cache key. Players with a helper rank only need match history, so they get their own entry:
     a viewer on an old helper in the same match still gets the full HenrikDev lookup."""
     return f'{p["puuid"]}:{scope}' + (":r" if p.get("rank") else "")
+
+def _alt(p, scope):
+    """The other cache key of the same player (with / without the helper's rank)."""
+    return f'{p["puuid"]}:{scope}' + ("" if p.get("rank") else ":r")
+
+def _fresh(st, mid):
+    """Nothing to fetch: a fetch is running, it was done in this very match (a match can't change it), or it is recent."""
+    if not st:
+        return False
+    if st["state"] == "loading" or (st["state"] == "ready" and mid and st.get("m") == mid):
+        return True
+    return time.time() - st["t"] < 600
 
 def clean(snap):
     st = snap.get("status")
@@ -242,6 +255,10 @@ def _player(p, scope, shorts):
     q = dict(p)
     rk = q.pop("rank", None)
     st = _stats.get(_key(p, scope))
+    if not st or st["state"] == "loading":      # same player cached under the other key: show that, not a blank row
+        alt = _stats.get(_alt(p, scope))
+        if alt and alt["state"] == "ready":
+            st = alt
     if rk:
         st = dict(st or {"state": "loading", "t": 0})
         st["rank"] = dict(tier=rk["tier"], rr=rk["rr"], place=rk["place"])
@@ -354,16 +371,22 @@ def _kick(s):
     c = s.live
     if not c or c.get("region") is None:
         return
-    scope = _scope(c["queue"])
+    scope, mid = _scope(c["queue"]), c.get("match_id")
     for p in c["players"]:
         if p["hidden"] or not p["name"] or not p["tag"]:
             continue
         key = _key(p, scope)
         st = _stats.get(key)
-        if st and (st["state"] == "loading" or time.time() - st["t"] < 600):
+        if _fresh(st, mid) or key in _refreshing:
             continue
-        _stats[key] = {"state": "loading", "t": time.time()}
-        t = asyncio.create_task(_enrich(p, c["region"], scope, key))
+        sup = _stats.get(_alt(p, scope)) if p.get("rank") else None
+        if sup and sup["state"] in ("loading", "ready") and _fresh(sup, mid):
+            continue                                     # the full lookup (rank + history) is already cached or on its way
+        if st and st["state"] == "ready":
+            _refreshing.add(key)                         # old numbers stay on screen until the new ones arrive
+        else:
+            _stats[key] = {"state": "loading", "t": time.time()}
+        t = asyncio.create_task(_enrich(p, c["region"], scope, key, mid))
         _tasks.add(t)
         t.add_done_callback(_tasks.discard)
 
@@ -379,9 +402,10 @@ def _why(j):
         return ""
 
 
-async def _enrich(p, region, scope, key):
+async def _enrich(p, region, scope, key, mid=None):
     henrik.background.set(True)   # people searching in the Lookup tab go first
-    out = {"state": "ready", "t": time.time()}
+    prev = _stats.get(key) if key in _refreshing else None
+    out = {"state": "ready", "t": time.time(), "m": mid}
     try:
         # Same mode value the Lookup tab sends ("all", never None), so the request is identical in shape.
         mode = "competitive" if scope == "competitive" else "all"
@@ -437,6 +461,9 @@ async def _enrich(p, region, scope, key):
     except Exception as e:
         print("[enrich]", repr(e))
         out = {"state": "error", "t": time.time() - 540, "msg": "failed"}
+    _refreshing.discard(key)
+    if out["state"] != "ready" and prev and prev.get("state") == "ready":
+        out = dict(prev, t=time.time() - 540)            # quiet refresh failed: keep what is shown, retry in ~60s
     _stats[key] = out
     _sver[0] += 1
     if len(_stats) > 3000:                       # keep memory flat on a long-running server
