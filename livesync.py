@@ -19,7 +19,7 @@ ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 32 symbols, no I/O/0/1 so code
 REGIONS = {"na", "eu", "ap", "kr", "latam", "br"}
 UUID = re.compile(r"^[0-9a-fA-F-]{36}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
-ONLINE_FOR, KEEP_FOR, MAX_SESSIONS = 45, 6 * 3600, 5000
+ONLINE_FOR, KEEP_FOR, MAX_SESSIONS = 75, 6 * 3600, 5000   # 75 s: three missed 25 s heartbeats before "offline"
 CMD_TTL = 8                                     # a pick the helper hasn't collected within 8 s is dropped
 
 SESSIONS, _stats, _tasks, _miss = {}, {}, set(), {}
@@ -80,7 +80,13 @@ def clean(snap):
     if st not in ("no_client", "waiting", "live"):
         st = "no_client"
     if st != "live":
-        return {"status": st}
+        out = {"status": st}
+        mm = snap.get("mm")                      # in queue / match found (new helpers, from your own presence)
+        if st == "waiting" and isinstance(mm, dict) and mm.get("state") in ("queue", "found"):
+            t0 = mm.get("t0")
+            out["mm"] = dict(state=mm["state"], queue=_s(mm.get("queue"), 32),
+                             t0=float(t0) if isinstance(t0, (int, float)) and not isinstance(t0, bool) else None)
+        return out
     ps = []
     for p in (snap.get("players") or [])[:12]:
         if not isinstance(p, dict) or not UUID.match(str(p.get("puuid") or "")):
@@ -114,6 +120,26 @@ class Session:
         s.sh, s.seen, s.v = sh, time.time(), 1
         s.status, s.raw, s.live, s.phase_end, s.at = "no_client", None, None, None, None
         s.pick, s.owned, s.cmd, s.acks = None, None, None, {}     # agent picking (None = turned off in the helper)
+        s.ended, s.left_live, s.mm_since = None, None, None       # last finished match, when the lobby ended, queue start
+        s.ua, s.watch, s.born = "", {}, time.time()               # helper version, viewers (ip -> last poll), for admin
+
+
+def _end(s, now):
+    """The helper left a live lobby. If it was a real match (not agent select), keep a small summary of it."""
+    s.left_live = now
+    c = s.live
+    if not c or c.get("stage") != "In match":
+        return
+    me = next((p for p in c["players"] if p["me"]), None)
+    s.ended = dict(match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"], rounds=c["rounds"],
+                   region=c["region"], name=me and me["name"], tag=me and me["tag"], at=now)
+
+
+def _stale(s):
+    """The old lobby is no longer shown once a match has ended, or a minute after leaving any lobby
+    (the minute covers the short gap between agent select and the match loading)."""
+    return s.status != "live" and s.live is not None and (
+        s.ended is not None or (s.left_live is not None and time.time() - s.left_live > 60))
 
 
 def _set_pick(s, pick):
@@ -127,7 +153,7 @@ def _set_pick(s, pick):
         s.pick = s.owned = s.cmd = None
 
 
-def accept(secret, snap, pick=None):
+def accept(secret, snap, pick=None, ua=""):
     """Called for every push from a helper. snap=None is a heartbeat. Returns (code, need_full_snapshot)."""
     global _purged
     now = time.time()
@@ -144,6 +170,8 @@ def accept(secret, snap, pick=None):
             raise OverflowError
         s = SESSIONS[code] = Session(sh)
     s.seen = now
+    if ua:
+        s.ua = ua[:40]
     _set_pick(s, pick)
     if snap is not None:
         at = snap.get("at")
@@ -152,11 +180,23 @@ def accept(secret, snap, pick=None):
         c = clean(snap)
         ph = c.pop("phase_s", None)
         s.phase_end = now + ph if ph else None
+        mm = c.get("mm")
+        if mm and mm["t0"] is not None and s.at is not None:
+            s.mm_since = now - min(max(s.at - mm["t0"], 0), 7200)    # helper clock -> server clock, no skew
+        elif mm:
+            s.mm_since = s.mm_since or now
+        else:
+            s.mm_since = None
         if c != s.raw:
+            was_live = s.status == "live"
             s.raw, s.v, s.status = c, s.v + 1, c["status"]
             if c["status"] == "live":
-                s.live = c
+                if s.ended and c.get("match_id") != s.ended["match_id"]:
+                    s.ended = None               # a new lobby started: the old match summary goes away
+                s.live, s.left_live = c, None
                 _kick(s)
+            elif was_live:
+                _end(s, now)
     return code, snap is None and s.raw is None
 
 
@@ -176,7 +216,7 @@ def online(s):
 
 def ver(s):
     """Changes whenever anything a viewer would see changes (including the helper going offline/online)."""
-    return s.v + _sver[0] + (0 if online(s) else 10**9)
+    return s.v + _sver[0] + (0 if online(s) else 10**9) + (5 * 10**8 if _stale(s) else 0)
 
 def _limit(ip):
     """Count one wrong guess (code or control key) for this IP. True once it passes 15 a minute."""
@@ -213,11 +253,16 @@ def _player(p, scope, shorts):
 
 
 def snapshot(s, roles, shorts=None):
-    on = online(s)
-    out = dict(v=ver(s), at=s.at, online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
+    on, now = online(s), time.time()
+    out = dict(v=ver(s), at=s.at, now=now, online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
                map_id=None, queue=None, score=None, phase_end=None, players=[], analysis=None,
-               side=None, start_side=None, round=None, half=None, swap=None, rounds="")
-    c = s.live
+               side=None, start_side=None, round=None, half=None, swap=None, rounds="", mm=None, ended=None)
+    mm = (s.raw or {}).get("mm")
+    if on and s.status == "waiting" and mm:
+        out["mm"] = dict(state=mm["state"], queue=mm["queue"], since=s.mm_since)
+    if s.ended and s.status != "live" and now - s.ended["at"] < 3 * 3600:
+        out["ended"] = dict(s.ended)
+    c = None if _stale(s) else s.live            # a finished lobby is not shown as if it were current
     if c:
         out.update(stage=c["stage"], match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"],
                    side=c["side"], start_side=c["start_side"], round=c["round"], half=c["half"], swap=c["swap"],
@@ -246,11 +291,36 @@ def check(s, agent):
         return "Could not find you in this lobby"
     if me.get("sel") == "locked":
         return "You already locked in"
-    if s.owned is not None and agent not in s.owned:
-        return "You don't own that agent"
+    # Ownership is not checked here: Riot's owned-agents list can be incomplete, and the game itself refuses an
+    # agent you don't own (the phone then shows the game's own message).
     if any(p["ally"] and not p["me"] and p["agent_id"] == agent and p.get("sel") == "locked" for p in c["players"]):
         return "A teammate already locked that agent"
     return None
+
+
+def watched(s, ip):
+    """A viewer polled this session (for the admin page's viewer count). Only a short hash of the IP is kept."""
+    now = time.time()
+    s.watch[hashlib.sha256(ip.encode()).hexdigest()[:10]] = now
+    if len(s.watch) > 50:
+        s.watch = {k: t for k, t in s.watch.items() if now - t < 120}
+
+
+def admin_list():
+    """Every session this server copy holds, newest activity first. For the owner's /admin page only."""
+    now, out = time.time(), []
+    for code, s in SESSIONS.items():
+        c = None if _stale(s) else s.live
+        me = next((p for p in (c or {}).get("players", []) if p["me"]), None) if c else None
+        mm = (s.raw or {}).get("mm")
+        out.append(dict(code=code, online=online(s), status=s.status, stage=c and c["stage"], queue=c and c["queue"],
+                        map_id=c and c["map_id"], score=c and c["score"], players=len(c["players"]) if c else 0,
+                        me=me and me["name"] and f'{me["name"]}#{me["tag"]}', mm=mm and mm["state"], mm_queue=mm and mm["queue"],
+                        seen=round(now - s.seen), age=round(now - s.born), ua=s.ua, picking=bool(s.pick),
+                        viewers=sum(1 for t in s.watch.values() if now - t < 60),
+                        ended=s.ended and dict(score=s.ended["score"], map_id=s.ended["map_id"], ago=round(now - s.ended["at"]))))
+    out.sort(key=lambda r: (not r["online"], r["seen"]))
+    return out
 
 
 def queue(s, action, agent):

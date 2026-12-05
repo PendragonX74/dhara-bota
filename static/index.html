@@ -590,6 +590,10 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 #skMain .sk-tiles{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:0}#skMain .sk-tiles .sk{border-radius:0;height:84px}
 #main:has(#skMain:not([hidden])) .filters .chips,#main:has(#skMain:not([hidden])) .filters .sel{visibility:hidden}
 #playChip:empty{display:none}
+.lvend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid #ffffff14;border-radius:12px;background:rgba(255,255,255,.03);margin:6px 0}
+.lvend .lvei{width:96px;height:56px;border-radius:8px;background:#0e1621 center/cover;flex:none}
+.lvend .lvet{flex:1;min-width:160px}.lvend small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b9098}
+.lvend b{font-size:20px}.lvend .lvbtn{background:#ff4655;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -957,7 +961,17 @@ const fmtCode=c=>c.replace(/^(.{4})(.+)$/,'$1-$2'),cleanCode=v=>v.toUpperCase().
 const syncHomeBtn=()=>{const b=$('#hLive');if(b)b.textContent=getCode()?'Open live match':'Link live match'};
 const skRows=n=>'<div>'+'<div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>'.repeat(n)+'</div>';
 function liveView(){const c=getCode();$('#lvSetup').hidden=!!c;$('#lvMain').hidden=!c;if(c){$('#lvCodeTx').textContent=fmtCode(c);if(!LS){$('#lvA').innerHTML=skRows(5);$('#lvE').innerHTML=skRows(5)}}}
-function setBar(on){$('#lvBar').classList.toggle('on',!!on);$('#lvBarTx').textContent=on?'Helper online':'Helper offline · is Dhara Bota running on your PC?'}
+let LIVE_ON=0,LSKEW=0;
+/* a missed heartbeat or two is a blip, not "offline": only say offline after 20 s without the helper */
+function setBar(on){if(on)LIVE_ON=Date.now();const blip=!on&&Date.now()-LIVE_ON<20000;
+  $('#lvBar').classList.toggle('on',!!on||blip);$('#lvBarTx').textContent=on?'Helper online':blip?'Reconnecting to helper…':'Helper offline · is Dhara Bota running on your PC?'}
+const mmss=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+setInterval(()=>{const q=document.getElementById('lvQt');if(q&&LS&&LS.mm&&LS.mm.since)q.textContent=mmss(Date.now()/1e3+LSKEW-LS.mm.since)},500);
+function endCard(s){const e=s.ended;if(!e||!e.match_id)return '';const mp=LA.maps[e.map_id]||{},sc=e.score,ago=Math.max(0,(s.now||Date.now()/1e3)-e.at);
+  const res=sc&&sc.ally!=null?(sc.ally>sc.enemy?['lg','Victory']:sc.ally<sc.enemy?['lb','Defeat']:['','Draw']):null;
+  const href=e.name&&e.tag?`?id=${encodeURIComponent(e.name+'#'+e.tag)}&match=${encodeURIComponent(e.match_id)}`:'';
+  return `<div class="lvend"><div class="lvei"${mp.splash?` style="background-image:url('${esc(mp.splash)}')"`:''}></div><div class="lvet"><small>Last match · ${esc(mLab(e.queue)||'Match')} · ${ago<90?'just now':ago<3600?Math.round(ago/60)+' min ago':Math.round(ago/3600)+' h ago'}</small>
+  <b>${esc(mp.name||'Match')}</b>${res?` <b class="${res[0]}">${sc.ally}–${sc.enemy} ${res[1]}</b>`:''}</div>${href?`<a class="lvbtn" href="${href}">Full match analysis</a>`:''}</div>`}
 function liveStop(){liveTok++;if(liveAC)liveAC.abort()}
 async function liveStart(){
   liveStop();if(DEMO)return;const tok=liveTok,code=getCode();if(!code||document.hidden||page!=='live')return;liveV=0;liveErr=0;liveGone=0;
@@ -966,7 +980,7 @@ async function liveStart(){
       if(!Object.keys(LA.agents).length){try{LA=await api('/api/live/assets')}catch(e){}}
       liveAC=new AbortController();
       const s=await api(`/api/live?code=${code}&v=${liveV}&wait=20`,{signal:liveAC.signal});
-      if(tok!==liveTok)return;liveErr=0;liveGone=0;setBar(s.online);
+      if(tok!==liveTok)return;liveErr=0;liveGone=0;if(s.now)LSKEW=s.now-Date.now()/1e3;setBar(s.online);
       if(!s.same){liveV=s.v;LS=s;$('#liveDot').className=s.status==='live'?'on':'';renderLive(s)}
     }catch(e){
       if(tok!==liveTok)return;
@@ -1057,7 +1071,9 @@ function roundStrip(s){
 function renderLive(s){
   const {phase_end,...rest}=s,sig=JSON.stringify(rest);if(sig===lastSig)return;lastSig=sig;
   const live=s.status==='live',has=s.players.length>0;
-  $('#lvSt').textContent=s.status==='agent_offline'?'Helper offline':live?s.stage:s.status==='waiting'?(has?'Match over · waiting for next lobby':'Waiting for agent select'):'Waiting for Riot client / Valorant';
+  const mm=s.mm;
+  if(mm&&mm.state==='queue')$('#lvSt').innerHTML=`In queue${mm.queue?' · '+esc(mLab(mm.queue)):''} · <span id="lvQt">0:00</span>`;
+  else $('#lvSt').textContent=s.status==='agent_offline'?'Helper offline':live?s.stage:mm&&mm.state==='found'?'Match found · accept in game':s.status==='waiting'?(s.ended?'Match over · waiting for next lobby':'Waiting for agent select'):'Waiting for Riot client / Valorant';
   $('#lvSt').className='lvst'+(live?' on':'');
   const mp=LA.maps[s.map_id],mn=mp?(mp.name||mp):'';
   $('#lvMapName').textContent=has?mn:'';
@@ -1068,11 +1084,17 @@ function renderLive(s){
   $('#lvRounds').innerHTML=live?roundStrip(s):'';
   $('#lvWin').innerHTML=winBar(s.analysis);
   $('#lvDodge').innerHTML=dodgeTag(s.analysis);
-  $('#lvA').innerHTML=liveTeam(s.players.filter(p=>p.ally),'Waiting for a lobby…');
+  $('#lvA').innerHTML=(!live&&!has?endCard(s):'')+liveTeam(s.players.filter(p=>p.ally),s.ended&&!live?'Your next lobby shows up here when agent select starts.':'Waiting for a lobby…');
   $('#lvE').innerHTML=liveTeam(s.players.filter(p=>!p.ally),'The enemy team appears once the match starts.')}
 
 const setTh=()=>document.documentElement.style.setProperty('--th',document.querySelector('.top').offsetHeight+'px');addEventListener('resize',setTh);setTh();
-const pre=new URLSearchParams(location.search).get('id');if(pre&&pre.includes('#')){const i=pre.lastIndexOf('#');go(pre.slice(0,i),pre.slice(i+1))}
+const QS=new URLSearchParams(location.search),pre=QS.get('id');if(pre&&pre.includes('#')){const i=pre.lastIndexOf('#');go(pre.slice(0,i),pre.slice(i+1))
+  /* ?match=… from the "Full match analysis" button: open that game once the profile has loaded */
+  const mq=QS.get('match');if(mq&&/^[0-9a-f-]{36}$/i.test(mq)){const t0=Date.now(),t=setInterval(()=>{
+    if(P&&P.account){clearInterval(t);openMatch(mq)}else if(Date.now()-t0>45000)clearInterval(t)},400)}}
+/* ?live=CODE from the phone's "Live page" button: link this browser to the helper without typing the code */
+{const lc=cleanCode(QS.get('live')||'');if(lc.length===8){MEMCODE=lc;try{localStorage.setItem('dh_code',lc)}catch(e){}
+  history.replaceState(null,'',location.pathname);LS=null;lastSig='';liveView();syncHomeBtn();showPage('live')}}
 
 /* ===== motion engine: parallax, sticky state, glow, count-up ===== */
 (()=>{const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let raf=0;

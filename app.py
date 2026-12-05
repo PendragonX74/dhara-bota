@@ -1,12 +1,12 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
-import asyncio, math, re, time
+import asyncio, hmac, math, os, re, secrets, time
 from pathlib import Path
 import aiohttp
 from datetime import datetime
 from dotenv import load_dotenv
 load_dotenv()
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.gzip import GZipMiddleware
 import henrik
 
@@ -278,12 +278,13 @@ def _wait(v, top):
         return 0
 
 @app.post("/api/agent/push")
-async def agent_push(body: dict = Body(...)):
+async def agent_push(request: Request, body: dict = Body(...)):
     """The PC helper calls this: a full snapshot when something changed, or snap=null as a heartbeat.
     `pick` carries the agent-picking state (control-key hash + owned agents), or null when it is turned off."""
     secret, snap = _secret(body), body.get("snap")
     try:
-        code, need = livesync.accept(secret, snap if isinstance(snap, dict) else None, body.get("pick"))
+        code, need = livesync.accept(secret, snap if isinstance(snap, dict) else None, body.get("pick"),
+                                     request.headers.get("user-agent", ""))
     except PermissionError:
         raise HTTPException(403, "Secret does not match this code")
     except OverflowError:
@@ -360,6 +361,41 @@ async def pick(request: Request, body: dict = Body(...)):
         await asyncio.sleep(0.2)
     return {"ok": False, "pending": True}
 
+# ---------------------------------------------------------------- owner-only admin page
+# Set ADMIN_TOKEN in Vercel (Settings -> Environment Variables) to a long random string. Without it, /admin is off.
+# Nobody else can list codes: no public endpoint ever returns them, and /api/live needs the exact code.
+INSTANCE, STARTED = secrets.token_hex(3), time.time()
+
+@app.get("/api/admin/sessions")
+async def admin_sessions(request: Request):
+    tok = os.environ.get("ADMIN_TOKEN", "")
+    if len(tok) < 16:
+        raise HTTPException(404, "Not found")
+    given = request.headers.get("x-admin-token", "")
+    if not hmac.compare_digest(given.encode(), tok.encode()):
+        if livesync.bad_key(_ip(request)):
+            raise HTTPException(429, "Too many wrong tries, wait a minute")
+        raise HTTPException(403, "Wrong admin token")
+    rows = livesync.admin_list()
+    return {"instance": INSTANCE, "up": round(time.time() - STARTED), "count": len(rows),
+            "online": sum(r["online"] for r in rows), "sessions": rows}
+
+@app.get("/api/agent/release")
+async def agent_release(channel: str = "friends"):
+    """The newest helper release for a channel, from release.json (written by release.py). The helper only installs it
+    if the signature matches the public key built into it, so this file being public is fine."""
+    import json
+    try:
+        data = json.loads((Path(__file__).parent / "release.json").read_text())
+    except (OSError, ValueError):
+        data = {}
+    m = data.get(channel) if channel in ("friends", "owner") and isinstance(data, dict) else None
+    return JSONResponse(m if isinstance(m, dict) else {}, headers={"Cache-Control": "no-store"})
+
+@app.get("/admin")
+async def admin_page():
+    return FileResponse(Path(__file__).parent / "static" / "admin.html", headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
+
 @app.get("/pick")
 async def pick_page():
     return FileResponse(Path(__file__).parent / "static" / "pick.html", headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
@@ -373,6 +409,7 @@ async def live(request: Request, code: str, v: int = 0, wait: int = 0):
     except LookupError as e:
         limited = str(e) == "limited"
         raise HTTPException(429 if limited else 404, "Too many wrong codes, wait a minute" if limited else "Code not found")
+    livesync.watched(s, _ip(request))
     end = time.time() + min(max(wait, 0), 25)
     while v and livesync.ver(s) == v and time.time() < end:
         await asyncio.sleep(0.4)
@@ -383,4 +420,6 @@ async def live(request: Request, code: str, v: int = 0, wait: int = 0):
         roles = {k.lower(): ag.get("role") for k, ag in (await live_assets())["agents"].items()}
     except Exception:
         roles = {}
-    return livesync.snapshot(s, roles, await season_shorts())
+    out = livesync.snapshot(s, roles, await season_shorts())
+    out["inst"] = INSTANCE                       # which server copy answered (shows up on /admin too)
+    return out
