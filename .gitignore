@@ -5,3 +5,5 @@ build/
 dist/
 *.spec
 icon.ico
+build_friends/
+dist_friends/
