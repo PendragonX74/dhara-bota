@@ -1,0 +1,10 @@
+{
+  "friends": {
+    "version": "1.2.0",
+    "url": "https://github.com/PendragonX74/dhara-bota/releases/latest/download/DharaBota.exe",
+    "sha256": "7b200b2ac32137b71a8cca4d6666179c6b884f6d95524c97d37b4df355f96c83",
+    "size": 20801387,
+    "notes": "",
+    "sig": "6iQY3SOlw3cVeVRs79d3VfC5EeHY/cR041rtF/CV1eYacVrfIuPYaqY3ms+m3Ry56noCtxhYS+kJbSdnWX0pAQ=="
+  }
+}

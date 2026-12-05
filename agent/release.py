@@ -17,7 +17,9 @@ import argparse, base64, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".dharabota", "release_key.secret")
-RELEASE_JSON = os.path.join(HERE, "release.json")
+# release.json must sit next to the website's app.py: the folder above when release.py lives in an "agent" folder
+RELEASE_JSON = os.path.join(os.path.dirname(HERE) if os.path.exists(os.path.join(os.path.dirname(HERE), "app.py"))
+                            and not os.path.exists(os.path.join(HERE, "app.py")) else HERE, "release.json")
 AGENT = os.path.join(HERE, "agent.py")
 
 # ---------------------------------------------------------------- Ed25519 (RFC 8032), pure Python
@@ -163,6 +165,23 @@ def keygen(args):
         print('agent.py not found next to this script. Put it in yourself:  UPDATE_PUBKEY = "' + pub + '"')
 
 
+FRIENDS_DIR = os.path.join(HERE, "build_friends")
+
+
+def prepare(args):
+    """Makes build_friends/agent.py: your agent.py with agent picking switched off. Your own agent.py is not touched."""
+    src = open(AGENT, encoding="utf-8").read()
+    if re.search(r'^UPDATE_PUBKEY\s*=\s*""', src, re.M):
+        sys.exit("UPDATE_PUBKEY in agent.py is empty. Run first:  python release.py keygen")
+    out, n = re.subn(r"^ALLOW_PICKING\s*=\s*True\b", "ALLOW_PICKING = False", src, count=1, flags=re.M)
+    if not re.search(r"^ALLOW_PICKING = False\b", out, re.M):
+        sys.exit("Could not find the ALLOW_PICKING line in agent.py")
+    os.makedirs(FRIENDS_DIR, exist_ok=True)
+    with open(os.path.join(FRIENDS_DIR, "agent.py"), "w", encoding="utf-8") as f:
+        f.write(out)
+    print(f"Friends' copy ready (agent picking removed), version {agent_value('VERSION')}")
+
+
 def sign_cmd(args):
     seed = load_seed()
     version = args.version or agent_value("VERSION")
@@ -170,7 +189,9 @@ def sign_cmd(args):
         sys.exit("Could not read VERSION from agent.py. Pass it:  --version 1.3.0")
     if not args.url.startswith("https://"):
         sys.exit("--url must be an https:// link straight to the exe")
-    if args.channel == "friends" and agent_value("ALLOW_PICKING") == "True":
+    built = os.path.join(FRIENDS_DIR, "agent.py")
+    built_from_prepare = os.path.exists(built) and re.search(r"^ALLOW_PICKING = False\b", open(built, encoding="utf-8").read(), re.M)
+    if args.channel == "friends" and agent_value("ALLOW_PICKING") == "True" and not built_from_prepare:
         print("WARNING: agent.py has ALLOW_PICKING = True right now. Only continue if this exe was BUILT with it False.")
         if input("Type yes to continue: ").strip().lower() != "yes":
             sys.exit("Stopped.")
@@ -198,6 +219,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("keygen", help="one time: make your signing key and put the public key into agent.py")
     k.add_argument("--force", action="store_true")
+    sub.add_parser("prepare", help="make build_friends/agent.py with agent picking off (used by release_friends.bat)")
     s = sub.add_parser("sign", help="sign a built exe and write release.json")
     s.add_argument("exe")
     s.add_argument("--url", required=True, help="direct https download link of the uploaded exe")
@@ -205,7 +227,7 @@ def main():
     s.add_argument("--version", help="defaults to VERSION in agent.py")
     s.add_argument("--notes", help="short text shown in the update prompt")
     a = ap.parse_args()
-    keygen(a) if a.cmd == "keygen" else sign_cmd(a)
+    {"keygen": keygen, "prepare": prepare, "sign": sign_cmd}[a.cmd](a)
 
 
 if __name__ == "__main__":

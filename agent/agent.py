@@ -46,7 +46,7 @@ UA = f"DharaBota/{VERSION}"
 ALLOW_PICKING = True
 # Auto-update: paste the public key that `python release.py keygen` prints (it fills this in for you).
 # Empty = this build never updates itself. Updates are only installed if signed by YOUR secret key.
-UPDATE_PUBKEY = ""
+UPDATE_PUBKEY = "VHfB154JapGsQiiZSLaW/iV3KwK9hFyzz8dCQi92z1M="
 CHANNEL = "owner" if ALLOW_PICKING else "friends"     # friends' builds only ever get friends' builds
 LOCAL = os.environ.get("LOCALAPPDATA", "")
 CONF_DIR = os.path.join(os.environ.get("APPDATA", "."), "DharaBota")
