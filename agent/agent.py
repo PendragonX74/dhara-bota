@@ -39,7 +39,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SERVER = os.environ.get("DHARA_SERVER", "https://dhara-bota.vercel.app/").rstrip("/")   # <- your website
 APP = "Dhara Bota"
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 UA = f"DharaBota/{VERSION}"
 # Agent picking has real account-ban risk, so it is OFF by default, switches itself off on every restart, and
 # needs a big warning + a ticked box before it can be turned on. One build with this feature goes to everyone.
@@ -537,14 +537,18 @@ class Riot:
         return None
 
     def score(self, c):
-        """Round score from your own presence (the only place the client exposes it)."""
+        """Round score from your own presence (the only place the client exposes it). Looks at the top level and
+        one level down, like matchmaking(), so a changed presence layout doesn't silently lose it."""
         d = self.presence(c)
-        if not d:
-            return None
-        pp = d.get("partyPresenceData") or {}
-        a, e = pp.get("partyOwnerMatchScoreAllyTeam"), pp.get("partyOwnerMatchScoreEnemyTeam")
-        if a is not None and e is not None:
-            return dict(ally=a, enemy=e, kind=(d.get("matchPresenceData") or {}).get("gameScoreType"))
+        parts = [d] + [v for v in d.values() if isinstance(v, dict)] if d else []
+        get = lambda k: next((x[k] for x in parts if x.get(k) is not None), None)
+        a, e = get("partyOwnerMatchScoreAllyTeam"), get("partyOwnerMatchScoreEnemyTeam")
+        if isinstance(a, int) and isinstance(e, int) and not isinstance(a, bool) and not isinstance(e, bool):
+            return dict(ally=a, enemy=e, kind=get("gameScoreType"))
+        if time.time() - _last_err.get("score", 0) >= 300:          # key names only, so the log can show what changed
+            _last_err["score"] = time.time()
+            seen = sorted({k for x in parts for k in x if "score" in k.lower()})
+            log.warning("no round score in presence (%s); score-like keys: %s", "found" if d else "presence not found", seen[:12])
         return None
 
     def matchmaking(self, c):

@@ -332,7 +332,7 @@ def admin_list():
         mm = (s.raw or {}).get("mm")
         out.append(dict(code=code, online=online(s), status=s.status, stage=c and c["stage"], queue=c and c["queue"],
                         map_id=c and c["map_id"], score=c and c["score"], players=len(c["players"]) if c else 0,
-                        me=me and me["name"] and f'{me["name"]}#{me["tag"]}', mm=mm and mm["state"], mm_queue=mm and mm["queue"],
+                        me=me and me["name"] and f'{me["name"]}#{me["tag"]}', lvl=me and me.get("level"), mm=mm and mm["state"], mm_queue=mm and mm["queue"],
                         seen=round(now - s.seen), age=round(now - s.born), ua=s.ua, picking=bool(s.pick),
                         viewers=sum(1 for t in s.watch.values() if now - t < 60),
                         ended=s.ended and dict(score=s.ended["score"], map_id=s.ended["map_id"], ago=round(now - s.ended["at"]))))

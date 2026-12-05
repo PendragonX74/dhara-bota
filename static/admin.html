@@ -30,7 +30,7 @@ code{font:600 13px ui-monospace,Consolas,monospace;letter-spacing:.05em}
 <div id="main" hidden>
   <div class="stats"><div><small>Online</small><b id="sOn">0</b></div><div><small>Sessions</small><b id="sAll">0</b></div><div><small>Server copy</small><b id="sInst">–</b></div><div><small>Updated</small><b id="sAt">–</b></div></div>
   <div class="note" id="multi" hidden></div>
-  <div class="sc"><table><thead><tr><th>Code</th><th>Status</th><th>Player</th><th>Now</th><th>Last match</th><th>Viewers</th><th>Picking</th><th>Last ping</th><th>Session age</th><th>Helper</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="sc"><table><thead><tr><th>Code</th><th>Status</th><th>Player</th><th>Level</th><th>Now</th><th>Last match</th><th>Viewers</th><th>Picking</th><th>Last ping</th><th>Session age</th><th>Helper</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   <p class="mute" style="font-size:12px">Refreshes every 5 s. Each server copy only knows the helpers that talk to it, so on Vercel the list can differ between refreshes (see the server copy id).</p>
 </div>
 <script>
@@ -48,10 +48,10 @@ async function load(){if(!TOK)return;
     $('#multi').hidden=SEEN.size<2;$('#multi').textContent=`You've hit ${SEEN.size} different server copies (${[...SEEN].join(', ')}). Vercel is splitting traffic, which can also cause "helper offline" blips. A shared store (Upstash Redis) fixes both.`;
     $('#rows').innerHTML=j.sessions.map(s=>{const mp=MAPS[s.map_id],em=s.ended&&MAPS[s.ended.map_id],sc=x=>x&&x.ally!=null?`${x.ally}–${x.enemy}`:'';
       const now=s.status==='live'?`${esc(s.stage||'')}${mp?' · '+esc(mp.name):''}${s.score?' · '+sc(s.score):''}`:s.mm?(s.mm==='queue'?'In queue':'Match found')+(s.mm_queue?' · '+esc(s.mm_queue):''):esc(s.status);
-      return`<tr><td><code>${fc(esc(s.code))}</code></td><td><span class="dot${s.online?' on':''}"></span>${s.online?'Online':'Offline'}</td><td>${esc(s.me||'–')}</td><td>${now}</td>
+      return`<tr><td><code>${fc(esc(s.code))}</code></td><td><span class="dot${s.online?' on':''}"></span>${s.online?'Online':'Offline'}</td><td>${esc(s.me||'–')}</td><td>${s.lvl??'–'}</td><td>${now}</td>
       <td>${s.ended?`${esc(em?em.name:'')} ${sc(s.ended.score)} <span class="mute">${dur(s.ended.ago)} ago</span>`:'<span class="mute">–</span>'}</td>
       <td>${s.viewers}</td><td>${s.picking?'<span class="tag y">on</span>':'<span class="tag">off</span>'}</td><td>${dur(s.seen)} ago</td><td>${dur(s.age)}</td><td class="mute">${esc((s.ua||'').replace('python-requests','old helper'))}</td>
-      <td><a class="b" href="/?live=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">Watch</a></td></tr>`}).join('')||'<tr><td colspan="11" class="mute">No helpers connected to this server copy right now.</td></tr>'}
+      <td><a class="b" href="/?live=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">Watch</a></td></tr>`}).join('')||'<tr><td colspan="12" class="mute">No helpers connected to this server copy right now.</td></tr>'}
   catch(e){$('#msg').className='err';$('#msg').textContent='Connection problem, retrying…'}}
 function start(){clearInterval(timer);load();timer=setInterval(()=>{if(!document.hidden)load()},5000)}
 $('#f').onsubmit=e=>{e.preventDefault();const v=$('#tok').value.trim();if(!v)return;TOK=v;try{localStorage.setItem('dh_admin',v)}catch(x){}$('#tok').value='';start()};
