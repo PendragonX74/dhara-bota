@@ -39,7 +39,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SERVER = os.environ.get("DHARA_SERVER", "https://dhara-bota.vercel.app/").rstrip("/")   # <- your website
 APP = "Dhara Bota"
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 UA = f"DharaBota/{VERSION}"
 # Agent picking has real account-ban risk, so it is OFF by default, switches itself off on every restart, and
 # needs a big warning + a ticked box before it can be turned on. One build with this feature goes to everyone.
@@ -76,11 +76,8 @@ PICK = {"on": False, "ctrl": "", "dirty": False}         # loaded from the confi
 KICK = threading.Event()                                 # wakes the sync loop early (after a pick, or a setting change)
 PAUSED = threading.Event()                               # tray switch: while set, nothing is read from the game or sent
 
-BAN_TEXT = ("Riot does not support or approve this. Picking an agent from your phone sends game requests on your behalf, "
-            "and Riot can treat that as a Terms of Service violation: your account could be warned, restricted or "
-            "permanently banned, and Dhara Bota cannot prevent or undo that.\n\n"
-            "Only use it on an account you can afford to lose. It is off by default and switches itself off every time "
-            "the helper restarts.")
+BAN_TEXT = ("Riot doesn't approve this. Picking from your phone sends game requests for you, so your account "
+            "could be banned. Off by default, resets on restart.")
 
 
 def code_of(secret):                               # must match livesync.code_of
@@ -1044,16 +1041,6 @@ class Ui(threading.Thread):
             w.after(400, lambda: w.winfo_exists() and w.attributes("-topmost", False))
             w.focus_force()
 
-    def ban_warning(self, w, pad):
-        """Big red box at the top of the picking window: not a small grey footnote."""
-        S, RB = self.S, "#2a1114"
-        box = tk.Frame(w, bg=RB, highlightbackground=AC, highlightcolor=AC, highlightthickness=2)
-        box.pack(fill="x", padx=pad, pady=(0, S(16)))
-        tk.Label(box, text="\u26A0  ACCOUNT BAN RISK", bg=RB, fg=AC, font=self.f_head, anchor="w").pack(
-            fill="x", padx=S(14), pady=(S(12), S(4)))
-        tk.Label(box, text=BAN_TEXT, bg=RB, fg=TX, font=self.f_small, justify="left", anchor="w",
-                 wraplength=S(340)).pack(fill="x", padx=S(14), pady=(0, S(14)))
-
     def confirm_ban_risk(self, parent):
         """Can't be clicked through by accident: the box must be ticked, and the highlighted button is Cancel."""
         S, result = self.S, {"ok": False}
@@ -1063,12 +1050,12 @@ class Ui(threading.Thread):
         d.resizable(False, False)
         d.transient(parent)
         pad = S(24)
-        tk.Label(d, text="\u26A0  RISK OF A PERMANENT BAN", bg=BG, fg=AC, font=self.f_head, anchor="w").pack(
+        tk.Label(d, text="\u26A0  BAN RISK", bg=BG, fg=AC, font=self.f_head, anchor="w").pack(
             fill="x", padx=pad, pady=(pad, S(10)))
         tk.Label(d, text=BAN_TEXT, bg=BG, fg=TX, font=self.f_small, justify="left", anchor="w",
                  wraplength=S(372)).pack(fill="x", padx=pad)
         var = tk.BooleanVar(value=False)
-        tk.Checkbutton(d, text="I understand my Riot account could be banned, and I accept that risk.", variable=var,
+        tk.Checkbutton(d, text="I understand my account could be banned.", variable=var,
                        command=lambda: turn.set_enabled(var.get()), bg=BG, fg=TX, selectcolor=CARD2,
                        activebackground=BG, activeforeground=TX, font=self.f_small, justify="left",
                        wraplength=S(350), anchor="w").pack(fill="x", padx=pad, pady=(S(14), S(12)))
@@ -1123,18 +1110,17 @@ class Ui(threading.Thread):
         Btn(row, "Open website", lambda: webbrowser.open(SERVER), self.k, self.f_btn, primary=False).grid(
             row=0, column=1, sticky="ew", padx=(S(5), 0))
 
-        tk.Label(w, text="On the website open Live and type this code. It works on any device, so you can watch from your phone.",
+        tk.Label(w, text="Enter this code in the website's Live tab.",
                  bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(fill="x", padx=pad, pady=(S(14), 0))
 
         if ALLOW_PICKING:
-            lk = tk.Label(w, text="Pick agents from your phone (account ban risk)  \u203a", bg=BG, fg=AMBER, font=self.f_btn,
+            lk = tk.Label(w, text="Agent picking (ban risk)  \u203a", bg=BG, fg=AMBER, font=self.f_btn,
                           cursor="hand2", anchor="w")
             lk.pack(fill="x", padx=pad, pady=(S(10), 0))
             lk.bind("<ButtonRelease-1>", lambda e: self.open_pick())
             lk.bind("<Enter>", lambda e: lk.config(fg=AC))
             lk.bind("<Leave>", lambda e: lk.config(fg=AMBER))
-        tk.Label(w, text="Unofficial tool, not made or approved by Riot Games. It reads your own lobby. It never controls "
-                         "your mouse or keyboard and never changes any game files.",
+        tk.Label(w, text="Unofficial tool, not affiliated with Riot Games.",
                  bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(
             fill="x", padx=pad, pady=(S(10), 0))
 
@@ -1147,7 +1133,7 @@ class Ui(threading.Thread):
         self.dot.pack(side="left")
         self.status = tk.Label(st, text="", bg=BG, fg=TX, font=self.f_small)
         self.status.pack(side="left", padx=(S(8), 0))
-        tk.Label(w, text="Closing this window keeps the helper running. Right-click the tray icon to quit.",
+        tk.Label(w, text="Closing this window keeps it running in the tray.",
                  bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(
             fill="x", padx=pad, pady=(S(6), pad))
 
@@ -1169,7 +1155,6 @@ class Ui(threading.Thread):
         w.iconphoto(True, self.img)
         pad, on = S(24), PICK["on"]
         self.header(w, pad)
-        self.ban_warning(w, pad)
 
         top = tk.Frame(w, bg=BG)
         top.pack(fill="x", padx=pad)
@@ -1185,10 +1170,9 @@ class Ui(threading.Thread):
                 self.qr = ImageTk.PhotoImage(im)
                 tk.Label(card, image=self.qr, bg=CARD, bd=0).pack(pady=S(16))
             else:
-                tk.Label(card, text="Use Copy link and open it on your phone.\n(Install the qrcode package to show a QR code here.)",
+                tk.Label(card, text="Use Copy link and open it on your phone.",
                          bg=CARD, fg=MUTE, font=self.f_small, justify="center").pack(pady=S(22), padx=S(10))
-            tk.Label(w, text="Scan this with your phone camera. During agent select, that phone can hover and lock your agent. "
-                             "Anyone with this QR can pick for you, so don't share it. Your normal link code stays watch-only.",
+            tk.Label(w, text="Scan with your phone. Anyone with this QR can pick for you, so don't share it.",
                      bg=BG, fg=MUTE, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(fill="x", padx=pad)
             row = tk.Frame(w, bg=BG)
             row.pack(fill="x", padx=pad, pady=(S(14), 0))
@@ -1199,8 +1183,7 @@ class Ui(threading.Thread):
             Btn(w, "Turn off", lambda: self.toggle_pick(False), self.k, self.f_btn, primary=False).pack(
                 fill="x", padx=pad, pady=(S(10), 0))
         else:
-            tk.Label(w, text="Turn this on to hover and lock your agent from your phone while you're in agent select. "
-                             "Your PC still does the picking, the phone only tells it which agent.",
+            tk.Label(w, text="Hover and lock agents from your phone during agent select.",
                      bg=BG, fg=TX, font=self.f_small, justify="left", anchor="w", wraplength=S(372)).pack(
                 fill="x", padx=pad, pady=(S(10), S(14)))
             Btn(w, "Turn on", lambda: self.toggle_pick(True), self.k, self.f_btn, primary=True).pack(fill="x", padx=pad)
@@ -1433,7 +1416,7 @@ class Updater:
         if self.busy or not self.avail:
             return
         if GAME["live"]:
-            msgbox("Finish your match first. The update installs in a few seconds once you're back in the menu.")
+            msgbox("Finish your match first.")
             return
         self.busy = True
         threading.Thread(target=self._install, args=(self.avail,), daemon=True).start()
@@ -1451,8 +1434,7 @@ class Updater:
         try:
             if not onefile():
                 webbrowser.open(m["url"])
-                msgbox("This copy can't replace itself (it isn't a single-file build), so the new version is downloading "
-                       "in your browser. Quit Dhara Bota and run the new file instead.")
+                msgbox("This copy can't update itself. The new version is downloading in your browser: quit and run it instead.")
                 return
             self.notify(f"Downloading version {m['version']}...")
             h, n = hashlib.sha256(), 0
@@ -1467,7 +1449,7 @@ class Updater:
             if n != m["size"] or h.hexdigest() != m["sha256"]:
                 raise ValueError("download does not match the signed release")
             if GAME["live"]:
-                msgbox("A match started, so the update waits. Click Install update again afterwards.")
+                msgbox("A match started. Try again after it.")
                 return
             for f in (old, OK_FILE):
                 try:
@@ -1505,7 +1487,7 @@ class Updater:
             os.replace(old, exe)
             swapped = False
             already_running()                     # take the single-instance lock back
-            msgbox("The update didn't start properly, so Dhara Bota kept the old version. It keeps working as before.")
+            msgbox("Update failed, kept the old version.")
         except Exception as e:
             log.error("update failed: %s", type(e).__name__)
             if swapped and not os.path.exists(exe) and os.path.exists(old):
@@ -1513,8 +1495,7 @@ class Updater:
                     os.replace(old, exe)
                 except OSError:
                     pass
-            msgbox("The update couldn't be installed, so Dhara Bota kept the old version. It keeps working as before.\n\n"
-                   "You can try again later from the tray menu.")
+            msgbox("Update failed, kept the old version. Try again later from the tray menu.")
         finally:
             try:
                 os.remove(tmp)
@@ -1544,7 +1525,7 @@ def main():
             with socket.create_connection(("127.0.0.1", IPC_PORT), timeout=2) as c:
                 c.sendall(b"show")
         except OSError:
-            msgbox("Dhara Bota is already running.\n\nLook for the red icon near the clock (click the ^ arrow if it is hidden).")
+            msgbox("Already running. Look for the red icon in the tray.")
         return
     guard = socket.socket()
     try:
@@ -1618,7 +1599,7 @@ def main():
         pystray.MenuItem("Pause (stop reading and sending)", toggle_pause, checked=lambda item: PAUSED.is_set()),
     ]
     if ALLOW_PICKING:
-        items.append(pystray.MenuItem(lambda item: f"Agent picking: {'On' if PICK['on'] else 'Off'} (ban risk)...",
+        items.append(pystray.MenuItem(lambda item: f"Agent picking: {'On' if PICK['on'] else 'Off'}",
                                       lambda: ui.show_pick()))
     items += [
         pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_on()),
