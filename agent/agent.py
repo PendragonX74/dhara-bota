@@ -39,7 +39,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SERVER = os.environ.get("DHARA_SERVER", "https://dhara-bota.vercel.app/").rstrip("/")   # <- your website
 APP = "Dhara Bota"
-VERSION = "1.2.3"
+VERSION = "1.2.4"
 UA = f"DharaBota/{VERSION}"
 # Agent picking has real account-ban risk, so it is OFF by default, switches itself off on every restart, and
 # needs a big warning + a ticked box before it can be turned on. One build with this feature goes to everyone.
@@ -587,6 +587,13 @@ class Riot:
         self.http = self.new_session()
         self.key = self.ctx = None
 
+    @staticmethod
+    def has_rounds(queue):
+        """Only round-based queues get the won/lost strip. In Deathmatch or TDM the "score" is kills, and every
+        kill would add a tile. Unknown queues get just the plain score. An empty queue id is treated as normal."""
+        q = (queue or "").lower()
+        return not q or q in SIDES
+
     def track(self, mid, score, pre):
         """Round history as a string like "WLWWL" (? = a round we did not see). Kept per match, a few bytes."""
         h = self.hist
@@ -700,7 +707,8 @@ class Riot:
             start = "attack" if (my_team == "Blue") == BLUE_ATTACKS_FIRST else "defend"
         return dict(status="live", stage=stage, match_id=mid, map_id=d.get("MapID"), queue=queue, players=out,
                     region=c["region"], phase_s=phase_s, score=score,
-                    rounds=self.track(mid, score, base == "pregame"), **side_info(queue, start, score))
+                    rounds=self.track(mid, score, base == "pregame") if self.has_rounds(queue) else "",
+                    **side_info(queue, start, score))
 
 
 def act(riot, cmd, http):
