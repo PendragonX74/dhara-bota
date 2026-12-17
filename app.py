@@ -78,6 +78,31 @@ def parse(m, puuid):
         if cst and rd.get("winning_team") == team: cl = max(cl, cst)
     ppl = [[p["puuid"], p.get("name"), p.get("tag"), p["team_id"] == team, (p.get("agent") or {}).get("id")]
            for p in m["players"] if p["puuid"] != puuid]
+    # people: my party, and per player [my kills on them, their kills on me, their assists on my kills,
+    # my assists on their kills, deaths of mine they avenged, deaths of theirs I avenged]
+    pid = me.get("party_id")
+    party = [p["puuid"] for p in m["players"] if pid and p["puuid"] != puuid and p.get("party_id") == pid]
+    vs = {}
+    def tally(who, i):
+        if who != puuid: vs.setdefault(who, [0] * 6)[i] += 1
+    for ks in by_round.values():
+        for k in ks:
+            killer, victim = k["killer"]["puuid"], k["victim"]["puuid"]
+            helpers = [a["puuid"] for a in k.get("assistants", [])]
+            if killer == puuid:
+                tally(victim, 0)
+                for h in helpers: tally(h, 2)
+            elif puuid in helpers:
+                tally(killer, 3)
+            if victim == puuid:
+                tally(killer, 1)
+            # a trade: a teammate of the victim kills the killer within 5 seconds
+            avenger = next((x["killer"]["puuid"] for x in ks if x["victim"]["puuid"] == killer
+                            and 0 <= x["time_in_round_in_ms"] - k["time_in_round_in_ms"] <= 5000), None)
+            if victim == puuid and avenger in mates:
+                tally(avenger, 4)
+            elif avenger == puuid and victim in mates:
+                tally(victim, 5)
     wp = {}
     for k in m.get("kills", []):
         if k["killer"]["puuid"] == puuid:
@@ -100,7 +125,7 @@ def parse(m, puuid):
             if sd < 1e-9: zs = None; break
             zs.append((rows[puuid][i] - mu) / sd)
         if zs: z = round(sum(zs) / 3, 3)
-    return dict(ppl=ppl, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
+    return dict(ppl=ppl, vs=vs, party=party, psize=len(party) + 1 if pid else None, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
                 map=(md.get("map") or {}).get("name"), agent=(me.get("agent") or {}).get("name"),
                 season=(md.get("season") or {}).get("short"), tier=(me.get("tier") or {}).get("name"), tid=(me.get("tier") or {}).get("id"),
                 win=None if rw == rl else bool(mine.get("won")), rw=rw, rl=rl, rounds=len(rounds) or rw + rl or 1, mode=q, aid=(me.get("agent") or {}).get("id"),
@@ -208,23 +233,26 @@ def _season(items):
         a, b = _ms(x.get("startTime")), _ms(x.get("endTime"))
         if a and b and a <= now < b:
             ep = byid.get(x.get("parentUuid"), {}).get("displayName")
-            lab = " ".join(filter(None, [(ep or "").title(), (x.get("displayName") or "").title()]))
+            lab = " ".join(filter(None, [(ep or "").title(), (x.get("displayName") or "").title().replace("Iii", "III").replace("Ii", "II").replace("Iv", "IV").replace("Vi", "VI")]))
             return dict(start=x["startTime"], end=x["endTime"], label=lab or "Current act")
     return dict(start=None, end=None, label="Current act")
 
 def _shorts(items):
     """Act id -> HenrikDev-style label ("e11a6"), so peaks from the helper read the same as the rest of the site.
-    Episodes are numbered by their name when it has one, otherwise by order (2025's yearly season is e10, and so on)."""
+    Episodes have no type in this data, so each act is read from its parent: "EPISODE 9" is e9, "V25" is e10,
+    "V26" is e11, and so on. A year split into two halves keeps one number (acts I-VI)."""
     items = [x for x in items or [] if isinstance(x, dict) and x.get("uuid")]
-    eps = sorted((x for x in items if "Episode" in (x.get("type") or "")), key=lambda x: x.get("startTime") or "")
-    out, n = {}, 0
-    for ep in eps:
-        m = re.search(r"EPISODE\s*(\d+)", ep.get("displayName") or "", re.I)
-        n = int(m.group(1)) if m else n + 1
-        acts = sorted((x for x in items if x.get("parentUuid") == ep["uuid"] and "Act" in (x.get("type") or "")),
-                      key=lambda x: x.get("startTime") or "")
-        for j, a in enumerate(acts, 1):
-            out[a["uuid"].lower()] = f"e{n}a{j}"
+    byid = {x["uuid"]: x for x in items}
+    roman = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6}
+    out = {}
+    for a in items:
+        if "Act" not in (a.get("type") or ""):
+            continue
+        parent = (byid.get(a.get("parentUuid")) or {}).get("displayName") or ""
+        ep, year = re.search(r"EPISODE\s*(\d+)", parent, re.I), re.fullmatch(r"V(\d\d)", parent, re.I)
+        num = roman.get((a.get("displayName") or "").upper().replace("ACT", "").strip())
+        if num and (ep or year):
+            out[a["uuid"].lower()] = f"e{int(ep.group(1)) if ep else int(year.group(1)) - 15}a{num}"
     return out
 
 async def season_shorts():

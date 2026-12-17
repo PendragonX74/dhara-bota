@@ -630,8 +630,9 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div class="card"><h3>Activity · last 26 weeks</h3><div class="heat" id="heat"></div></div></div></div>
  <div data-p="records" hidden><div class="g g3" id="rec"></div></div>
  <div data-p="people" hidden><div class="g g2"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
-  <div class="g g2 mt"><div class="card"><h3>Round impact</h3><div id="ins"></div></div><div class="card"><h3>Weapons <small class="mute">· share of your kills</small></h3><div id="wps"></div></div></div></div>
- <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
+  <div class="card mt"><h3>Teamwork <small class="mute">· teammates from 2+ games</small></h3><div class="sc" id="team"></div></div>
+  <div class="g g3 mt"><div class="card"><h3>Solo or stacked <small class="mute">· by your party size</small></h3><div id="party"></div></div><div class="card"><h3>Nemeses <small class="mute">· kill you more than you kill them</small></h3><div id="nemesis"></div></div><div class="card"><h3>Favourite targets <small class="mute">· you win the duel</small></h3><div id="prey"></div></div></div></div>
+<div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
 </div></div>
 <div class="wrap" id="pgLive" hidden>
   <section class="lvsetup" id="lvSetup" hidden>
@@ -945,7 +946,7 @@ function showPage(p){page=p;$('#pgLookup').hidden=p!=='lookup';$('#pgLive').hidd
 function liveTeam(ps,empty){
   if(!ps.length)return `<div class="mute" style="padding:8px 0">${empty}</div>`;
   const tr=p=>p.stats?.rank?.tier??p.tier??0;ps=[...ps].sort((a,b)=>tr(b)-tr(a));
-  return `<div class="sc"><table><tr><th></th><th>Player</th><th>Rank</th><th>Peak</th><th>K/D</th><th>ACS</th><th>HS%</th><th>KAST</th><th>Win%</th><th>Last 10</th><th>Top agents</th></tr>${ps.map(liveRow).join('')}</table></div>`}
+  return `<div class="sc"><table><tr><th></th><th>Player</th><th>Rank</th><th>Peak</th><th>K/D</th><th>ACS</th><th>HS%</th><th>KAST</th><th>Win%</th><th title="Oldest on the left, latest on the right">Last 10 →</th><th>Top agents</th></tr>${ps.map(liveRow).join('')}</table></div>`}
 const LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg>';
 const WARN='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>';
 function winBar(a){
@@ -1042,7 +1043,7 @@ function liveRow(p){
   const bg='';
   const rr=rk?.rr!=null?` <span class="mute">${rk.rr}RR</span>`:'',pl=rk?.place?` <span class="mute">#${rk.place}</span>`:'';
   const c=(v,th,fmt)=>ld?'<td><i class="sk sk-c"></i></td>':`<td class="${th?lc(v,...th):''}">${v==null?'–':fmt(v)}</td>`;
-  const form=r?r.form.map(([w,m])=>`<i class="fm ${w===true?'w':w===false?'l':''}" title="${esc(mLab(m))}"></i>`).join(''):s?.state==='error'?`<span class="lb">${esc(s.msg)}</span>`:ld?'<i class="sk sk-c w"></i>':'<span class="mute">no recent games</span>';
+  const form=r?[...r.form].reverse().map(([w,m])=>`<i class="fm ${w===true?'w':w===false?'l':''}" title="${esc(mLab(m))}"></i>`).join(''):s?.state==='error'?`<span class="lb">${esc(s.msg)}</span>`:ld?'<i class="sk sk-c w"></i>':'<span class="mute">no recent games</span>';
   return `<tr${cls}><td>${tile}</td>
   <td${bg}><div class="pc2"><span class="lk" data-n="${esc(p.name||'')}" data-t="${esc(p.tag||'')}"><b>${esc(p.name||'Unknown')}</b><span class="mute">#${esc(p.tag||'')}</span></span>${p.me?' <span class="pill r" style="padding:0 6px;font-size:10px">YOU</span>':''}${p.level?` <span class="lv">Lvl ${p.level}</span>`:''}</div></td>
   <td>${ld&&!rk&&!p.tier?'<i class="sk sk-c w"></i>':lrank(t)+rr+pl}</td>
@@ -1153,19 +1154,32 @@ function buildRoster(){const ids=Object.keys(AG).sort((a,b)=>AG[a].name.localeCo
   if(matchMedia('(min-width:901px)').matches)stageAgent(ids[Math.floor(Math.random()*ids.length)]).then(()=>preloadArt(ids))}
 
 function people(ms){
-  const mates={},foes={};
-  ms.forEach(m=>(m.ppl||[]).forEach(([id,n,t,ally,aid])=>{const o=ally?mates:foes,e=o[id]||(o[id]={n,t,g:0,w:0,l:0,ag:{}});e.g++;if(m.win===true)e.w++;else if(m.win===false)e.l++;e.ag[aid]=(e.ag[aid]||0)+1}));
-  const rows=o=>Object.values(o).filter(e=>e.g>=2).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,12).map(e=>{
-    const a=Object.entries(e.ag).sort((x,y)=>y[1]-x[1])[0]?.[0],wr=e.w+e.l?Math.round(100*e.w/(e.w+e.l)):0;
-    return `<div class="prow" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}">${aimg(a)}<div><b>${esc(e.n||'?')}<span class="mute"> #${esc(e.t||'')}</span></b><small>${e.g} games · ${e.w}W ${e.l}L</small></div><b class="${wr>=50?'lg':'lb'}">${wr}%</b></div>`}).join('')||'<p class="mute">Nobody met twice in these games yet.</p>';
+  const mates={},foes={},sizes={};
+  /* deathmatch has no teams, so it says nothing about who you play with */
+  const games=ms.filter(m=>m.mode!=='deathmatch');
+  games.forEach(m=>{
+    if(m.psize)(sizes[m.psize]||(sizes[m.psize]=[])).push(m);
+    (m.ppl||[]).forEach(([id,n,t,ally,aid])=>{const o=ally?mates:foes,e=o[id]||(o[id]={n,t,g:0,w:0,l:0,q:0,ag:{},v:[0,0,0,0,0,0]});
+      e.g++;if(m.win===true)e.w++;else if(m.win===false)e.l++;e.ag[aid]=(e.ag[aid]||0)+1;
+      if((m.party||[]).includes(id))e.q++;(m.vs?.[id]||[]).forEach((x,i)=>e.v[i]+=x)})});
+  const met=o=>Object.values(o).filter(e=>e.g>=2),top=e=>Object.entries(e.ag).sort((x,y)=>y[1]-x[1])[0]?.[0];
+  const prow=(e,sub,right,cls)=>`<div class="prow" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}">${aimg(top(e))}<div><b>${esc(e.n||'?')}<span class="mute"> #${esc(e.t||'')}</span></b><small>${sub}</small></div><b class="${cls}">${right}</b></div>`;
+  const none=t=>`<p class="mute">${t}</p>`;
+  const rows=o=>met(o).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,12).map(e=>{const wr=e.w+e.l?Math.round(100*e.w/(e.w+e.l)):0;
+    return prow(e,`${e.g} games · ${e.w}W ${e.l}L${e.q?` · ${e.q} in your party`:''}`,wr+'%',wr>=50?'lg':'lb')}).join('')||none('Nobody met twice in these games yet.');
   $('#mates').innerHTML=rows(mates);$('#foes').innerHTML=rows(foes);
-  const R=ms.reduce((a,m)=>(a.r+=m.rounds,a.fb+=m.fb,a.fl+=m.flaw,a.k3+=m.k3,a.k4+=m.k4,a.k5+=m.k5,a.ka+=m.kast,a.d+=m.dmg,a.dr+=m.dmgr,a),{r:0,fb:0,fl:0,k3:0,k4:0,k5:0,ka:0,d:0,dr:0}),n=Math.max(1,R.r);
-  const bar=(l,v,t)=>`<div class="irow"><span>${l}</span><i><u style="width:${Math.min(100,v)}%"></u></i><b>${t}</b></div>`;
-  $('#ins').innerHTML=bar('First kills',100*R.fb/n*3,(100*R.fb/n).toFixed(1)+'% of rounds')+bar('KAST',100*R.ka/n,(100*R.ka/n).toFixed(1)+'%')+bar('Flawless rounds',100*R.fl/n*2,(100*R.fl/n).toFixed(1)+'%')
-   +`<div class="irow"><span>Damage / round</span><i></i><b>${Math.round(R.d/n)} dealt · ${Math.round(R.dr/n)} taken · ${(R.d-R.dr>=0?'+':'')}${Math.round((R.d-R.dr)/n)}</b></div><div class="irow"><span>Multi-kills</span><i></i><b>${R.k3} × 3K · ${R.k4} × 4K · ${R.k5} × ACE</b></div>`;
-  const W={};ms.forEach(m=>Object.entries(m.wp||{}).forEach(([k,v])=>W[k]=(W[k]||0)+v));
-  const tot=Object.values(W).reduce((a,b)=>a+b,0),top=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  $('#wps').innerHTML=tot?top.map(([k,v])=>wrow(k,v+' · '+Math.round(100*v/tot)+'%',top[0][1],'',v)).join(''):'<p class="mute">No weapon data in these games.</p>'}
+
+  const team=met(mates).sort((a,b)=>b.g-a.g).slice(0,10);
+  $('#team').innerHTML=team.length?`<table><tr><th>Teammate</th><th>Games</th><th title="Your deaths they avenged within 5 seconds">Traded you</th><th title="Their deaths you avenged within 5 seconds">You traded</th><th title="Assists they got on your kills">Assisted you</th><th title="Assists you got on their kills">You assisted</th></tr>${team.map(e=>
+    `<tr><td><div class="prow" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}" style="border:0;padding:0">${aimg(top(e))}<div><b>${esc(e.n||'?')}</b></div></div></td><td>${e.g}</td><td>${e.v[4]}</td><td>${e.v[5]}</td><td>${e.v[2]}</td><td>${e.v[3]}</td></tr>`).join('')}</table>`:none('Play two or more games with someone to see this.');
+
+  const NAMES=['','Solo','Duo','Trio','Four stack','Five stack'];
+  $('#party').innerHTML=Object.keys(sizes).sort((a,b)=>a-b).map(n=>{const g=agg(sizes[n]);
+    return `<div class="irow"><span>${NAMES[n]||n+' players'}</span><i><u style="width:${isFinite(g.win)?g.win:0}%"></u></i><b title="Win rate · K/D · ACS">${f(g.win)}% · ${f(g.kd,2)} · ${f(g.acs)}</b></div><small class="mute">${g.n} game${g.n>1?'s':''}</small>`}).join('')||none('No party data in these games.');
+
+  const duels=sign=>met(foes).filter(e=>sign*(e.v[1]-e.v[0])>0).sort((a,b)=>sign*((b.v[1]-b.v[0])-(a.v[1]-a.v[0]))).slice(0,5)
+    .map(e=>prow(e,`${e.g} games · you ${e.v[0]}, them ${e.v[1]}`,`${e.v[0]}–${e.v[1]}`,sign>0?'lb':'lg')).join('')||none('No repeat opponent stands out yet.');
+  $('#nemesis').innerHTML=duels(1);$('#prey').innerHTML=duels(-1)}
 
 /* ---- total playtime (every mode, ignores filters) ---- */
 const long=ms=>`${Math.floor(ms/36e5)} h ${Math.floor(ms%36e5/6e4)} min`;
