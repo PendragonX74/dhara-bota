@@ -63,6 +63,8 @@ def cdn(value, seconds, fresh=False):
     cc = "no-store" if fresh else f"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={seconds}"
     return JSONResponse(value, headers={"Cache-Control": cc})
 
+NO_ROUNDS = {"deathmatch", "hurm", "ggteam", "onefa", "escalation", "snowball"}   # modes without real rounds
+
 def parse(m, puuid):
     """Reduce one v4 match to the numbers needed for the logged-in player's stats."""
     me = next((p for p in m["players"] if p["puuid"] == puuid), None)
@@ -116,7 +118,7 @@ def parse(m, puuid):
     party = [p["puuid"] for p in m["players"] if pid and p["puuid"] != puuid and p.get("party_id") == pid]
     vs = {}
     def tally(who, i):
-        if who != puuid: vs.setdefault(who, [0] * 6)[i] += 1
+        if who != puuid: vs.setdefault(who, [0] * 9)[i] += 1
     for ks in by_round.values():
         for k in ks:
             killer, victim = k["killer"]["puuid"], k["victim"]["puuid"]
@@ -135,6 +137,20 @@ def parse(m, puuid):
                 tally(avenger, 4)
             elif avenger == puuid and victim in mates:
                 tally(victim, 5)
+        # aces: five kills by one player in a round. A stolen ace: one teammate had four of the five kills
+        # and another took the last one
+        team_k = sorted((k for k in ks if k["killer"]["puuid"] in mates and k["victim"]["puuid"] not in mates),
+                        key=lambda k: k["time_in_round_in_ms"])
+        by = {}
+        for k in team_k:
+            by[k["killer"]["puuid"]] = by.get(k["killer"]["puuid"], 0) + 1
+        for who, n in by.items():
+            if n >= 5: tally(who, 6)
+        if len(team_k) == 5:
+            last = team_k[-1]["killer"]["puuid"]
+            robbed = next((w for w, n in by.items() if n == 4 and w != last), None)
+            if robbed and last == puuid: tally(robbed, 7)        # I took the ace from them
+            elif robbed == puuid and robbed: tally(last, 8)      # they took it from me
     pm = {p["puuid"]: [p["stats"]["kills"], p["stats"]["deaths"], p["stats"]["assists"], p["stats"]["score"]]
           for p in m["players"] if p["puuid"] in party}
     wp = {}
@@ -159,14 +175,30 @@ def parse(m, puuid):
             if sd < 1e-9: zs = None; break
             zs.append((rows[puuid][i] - mu) / sd)
         if zs: z = round(sum(zs) / 3, 3)
+    ffa = q == "deathmatch"
+    nr = q in NO_ROUNDS
+    pl = streak = None
+    if nr:    # the whole game is one fake "round", so nothing per round means anything
+        kast = fb = flaw = k3 = k4 = k5 = cl = fd = 0
+        dtb = [0, 0, 0, 0]
+    if ffa:   # everyone plays alone: placement by kills, and the best run of kills without dying
+        pl = 1 + sum(1 for p in m["players"] if p["stats"]["kills"] > st["kills"])
+        run = streak = 0
+        for k in sorted(m.get("kills", []), key=lambda k: (k.get("round") or 0, k.get("time_in_match_in_ms", k["time_in_round_in_ms"]))):
+            if k["killer"]["puuid"] == puuid:
+                run += 1
+                streak = max(streak, run)
+            elif k["victim"]["puuid"] == puuid:
+                run = 0
     return dict(ppl=ppl, vs=vs, party=party, pm=pm, psize=len(party) + 1 if pid else None, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
                 map=(md.get("map") or {}).get("name"), agent=(me.get("agent") or {}).get("name"),
                 season=(md.get("season") or {}).get("short"), tier=(me.get("tier") or {}).get("name"), tid=(me.get("tier") or {}).get("id"),
-                win=None if rw == rl else bool(mine.get("won")), rw=rw, rl=rl, rounds=len(rounds) or rw + rl or 1, mode=q, aid=(me.get("agent") or {}).get("id"),
+                win=None if ffa or rw == rl else bool(mine.get("won")), rw=rw, rl=rl, rounds=len(rounds) or rw + rl or 1, mode=q, aid=(me.get("agent") or {}).get("id"),
                 k=st["kills"], d=st["deaths"], a=st["assists"], score=st["score"],
                 dmg=st["damage"]["dealt"], dmgr=st["damage"]["received"],
                 hs=st["headshots"], bs=st["bodyshots"], ls=st["legshots"],
-                kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5, cl=cl, fd=fd, dl=dl, kl=kl, dw=dw, dtb=dtb, lt=lt, z=z)
+                kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5, cl=cl, fd=fd, dl=dl, kl=kl, dw=dw, dtb=dtb, lt=lt, z=z,
+                nr=nr, ffa=ffa, pl=pl, np=len(m["players"]) if ffa else None, streak=streak)
 
 def _ms(v):
     """Normalise a unix-seconds, unix-ms or ISO date to milliseconds."""
@@ -240,8 +272,30 @@ async def career(region: str, puuid: str, fresh: bool = False):
     val = await cached(f"career:{puuid}", 900, lambda: henrik.get_stored_matches(region, puuid), career_summary, fresh)
     return cdn(val, 600, fresh)
 
+def ffa_board(m):
+    """Deathmatch: one leaderboard and a flat kill list. There are no rounds and no teams."""
+    md = m["metadata"]
+    ps = []
+    for p in m["players"]:
+        s = p["stats"]; sh = s["headshots"] + s["bodyshots"] + s["legshots"]
+        card = (p.get("customization") or {}).get("card"); card = card.get("id") if isinstance(card, dict) else card
+        ps.append(dict(puuid=p["puuid"], name=p.get("name"), tag=p.get("tag"), agent=(p.get("agent") or {}).get("name"),
+                       aid=(p.get("agent") or {}).get("id"), card=card, k=s["kills"], d=s["deaths"], a=s["assists"],
+                       score=s["score"], dmg=(s.get("damage") or {}).get("dealt") or 0,
+                       hs=100 * s["headshots"] / sh if sh else None))
+    ps.sort(key=lambda p: (-p["k"], p["d"], -p["score"]))
+    for p in ps:
+        p["pl"] = 1 + sum(1 for x in ps if x["k"] > p["k"])
+    ks = sorted(m.get("kills", []), key=lambda k: (k.get("round") or 0, k.get("time_in_match_in_ms", k["time_in_round_in_ms"])))
+    return dict(ffa=True, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms"),
+                map=(md.get("map") or {}).get("name"), mode="deathmatch", players=ps,
+                kills=[[k["killer"]["puuid"], k["victim"]["puuid"], k.get("time_in_match_in_ms", k["time_in_round_in_ms"]),
+                        (k.get("weapon") or {}).get("name") or "Ability"] for k in ks])
+
 def board(m):
     """Full scoreboard and round timeline for one match."""
+    if ((m["metadata"].get("queue") or {}).get("id")) == "deathmatch":
+        return ffa_board(m)
     md, rounds = m["metadata"], m.get("rounds") or []
     n, fb, byr = len(rounds) or 1, {}, {}
     for k in m.get("kills", []): byr.setdefault(k["round"], []).append(k)
@@ -264,7 +318,7 @@ def board(m):
 
 @app.get("/api/match")
 async def match(region: str, id: str):
-    return cdn(await cached(f"match:{id}", 86400, lambda: henrik.get_match(region, id), board), 86400)
+    return cdn(await cached(f"match2:{id}", 86400, lambda: henrik.get_match(region, id), board), 86400)
 
 @app.get("/api/matches")
 async def matches(region: str, name: str, tag: str, puuid: str, start: int = 0, mode: str = "all", fresh: bool = False):

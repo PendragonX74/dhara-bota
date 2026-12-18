@@ -331,6 +331,8 @@ body{background:var(--bg)!important}
 .vs{display:flex;align-items:center;justify-content:space-around;gap:10px;text-align:center}.vs .bdg{width:76px;height:76px}.vs small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.vs b{display:block;font-size:17px}
 .note{font-size:12px;color:var(--mute);margin:12px 0 0}
 #loadBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mute)}#loadBar[hidden]{display:none}
+#duoCard .g3{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:28px}#duoCard td,#duoCard th{white-space:normal;padding:8px 6px}#duoCard h5{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.mxs{padding:18px 28px 6px}
+#duoFun .sg{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}#duoFun .sg div{cursor:default}#duoFun .sg b{font-size:18px}
 #career details{margin-top:12px}#career summary{cursor:pointer;color:var(--mute);font-size:13px}
 .duo-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.duo-h b{font-size:18px;margin-right:auto}
 
@@ -634,7 +636,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div class="card"><h3>Games by weekday</h3><div class="ch sm"><canvas id="c6"></canvas></div></div>
   <div class="card"><h3>Activity · last 26 weeks</h3><div class="heat" id="heat"></div></div></div></div>
  <div data-p="records" hidden><div class="g g3" id="rec"></div></div>
- <div data-p="people" hidden><div class="card" id="duoCard" hidden></div><div class="g g2 mt"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
+ <div data-p="people" hidden><div class="card" id="duoCard" hidden></div><div class="card mt" id="duoFun" hidden></div><div class="g g2 mt"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
   <div class="card mt"><h3>Teamwork <small class="mute">· teammates from 2+ games</small></h3><div class="sc" id="team"></div></div>
   <div class="g g3 mt"><div class="card"><h3>Solo or stacked <small class="mute">· by your party size</small></h3><div id="party"></div></div><div class="card"><h3>Nemeses <small class="mute">· kill you more than you kill them</small></h3><div id="nemesis"></div></div><div class="card"><h3>Favourite targets <small class="mute">· you win the duel</small></h3><div id="prey"></div></div></div></div>
 <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
@@ -692,7 +694,7 @@ let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'comp
 
 const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>{const i=$('#bar i');if(p===0){i.style.opacity=0;setTimeout(()=>{if(i.style.opacity==='0')i.style.width='0'},350)}else{i.style.opacity=1;i.style.width=(p*100)+'%'}};
 async function api(u,o){const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
-function reset(){token++;NEXT=0;HEND=false;BUSYH=false;FRESH=false;DUO='';for(const id of ['career','loadBar','duoCard'])$('#'+id).hidden=true,$('#'+id).innerHTML='';$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
+function reset(){token++;NEXT=0;HEND=false;BUSYH=false;FRESH=false;DUO='';for(const id of ['career','loadBar','duoCard','duoFun'])$('#'+id).hidden=true,$('#'+id).innerHTML='';$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
   $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel','modeSel'])$('#'+id).innerHTML='',delete $('#'+id).dataset.h;msg('');prog(0)}
 
 /* recent searches double as suggestions */
@@ -717,10 +719,10 @@ async function search(name,tag,fresh){reset();loadAssets();const my=token;$('#la
   if(my!==token)return;$('#skel').hidden=true;const a=P.account;(P.rr||[]).forEach(x=>RRM[x.id]=x);
   saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();$('#skMain').hidden=false;
   FRESH=!!fresh;loadCareer(my);
-  await loadHistory(my,FIRST)}
+  await loadHistory(my,MAX)}
 
-/* 50 games first, so a search finishes quickly; older games only when asked for */
-const FIRST=50;let NEXT=0,HEND=false,BUSYH=false,FRESH=false,DUO='';
+/* the whole history loads by default; the first pages show up while the rest keeps streaming in */
+let NEXT=0,HEND=false,BUSYH=false,FRESH=false,DUO='';
 async function loadHistory(my,target){
   if(BUSYH)return;BUSYH=true;loadBar();
   const a=P.account,from=NEXT;target=Math.min(target,MAX);
@@ -739,7 +741,7 @@ async function loadHistory(my,target){
   if(failed)return msg(`Stopped early: ${failed}. Showing ${ALL.length} games loaded so far.`,'warn');
   const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}
 function loadBar(){const el=$('#loadBar');el.hidden=!P||BUSYH||HEND||NEXT>=MAX;if(el.hidden)return;
-  el.innerHTML=`<span>Stats below use your latest ${ALL.length} games.</span><button type="button" class="chip" data-more="100">Load 100 more</button><button type="button" class="chip" data-more="${MAX}">Load all</button>`}
+  el.innerHTML=`<span>Stats below use your latest ${ALL.length} games.</span><button type="button" class="chip" data-more="${MAX}">Load the rest</button>`}
 $('#loadBar').onclick=e=>{const n=+e.target.dataset?.more;if(n)loadHistory(token,NEXT+n)};
 
 async function loadCareer(my){const a=P.account;
@@ -788,8 +790,9 @@ $('#tabs').onclick=e=>{const t=e.target.dataset?.t;if(!t)return;tab=t;document.q
 $('#more').onclick=()=>{shown+=50;renderActive()};
 
 const view=()=>ALL.filter(m=>inMode(m)&&(S.season==='all'||m.season===S.season)&&(S.agent==='all'||m.agent===S.agent)).sort((a,b)=>dt(b)-dt(a));
-function agg(ms){const s=k=>ms.reduce((t,m)=>t+(m[k]||0),0),R=s('rounds'),k=s('k'),d=s('d'),a=s('a'),w=ms.filter(m=>m.win===true).length,l=ms.filter(m=>m.win===false).length,sh=s('hs')+s('bs')+s('ls');
-  return{n:ms.length,w,l,dr:ms.length-w-l,R,k,d,a,acs:s('score')/R,adr:s('dmg')/R,dd:(s('dmg')-s('dmgr'))/R,kd:k/d,kad:(k+a)/d,kpr:k/R,hs:pct(s('hs'),sh),kast:pct(s('kast'),R),win:pct(w,w+l),fb:s('fb'),flaw:s('flaw'),k3:s('k3'),k4:s('k4'),k5:s('k5'),time:s('len')}}
+function agg(ms){const q=ms.filter(m=>!m.nr),s=(k,l=ms)=>l.reduce((t,m)=>t+(m[k]||0),0),R=s('rounds',q),k=s('k'),d=s('d'),a=s('a'),w=ms.filter(m=>m.win===true).length,l=ms.filter(m=>m.win===false).length,sh=s('hs')+s('bs')+s('ls');
+  /* per-round numbers only count games that have real rounds (deathmatch and similar modes have none) */
+  return{n:ms.length,w,l,dr:ms.length-w-l,R,k,d,a,acs:s('score',q)/R,adr:s('dmg',q)/R,dd:(s('dmg',q)-s('dmgr',q))/R,kd:k/d,kad:(k+a)/d,kpr:s('k',q)/R,hs:pct(s('hs'),sh),kast:pct(s('kast',q),R),win:pct(w,w+l),fb:s('fb'),flaw:s('flaw'),k3:s('k3'),k4:s('k4'),k5:s('k5'),time:s('len')}}
 const mavg=(v,n=10)=>v.map((_,i)=>{const x=v.slice(Math.max(0,i-n+1),i+1);return x.reduce((a,b)=>a+b,0)/x.length});
 const by=(ms,key)=>{const o={};ms.forEach(m=>(o[m[key]||'Unknown']??=[]).push(m));return Object.entries(o).map(([k,v])=>[k,agg(v),v]).sort((a,b)=>b[1].n-a[1].n)};
 const rrOf=id=>{const v=RRM[id]?.rr;return typeof v==='number'?v:null};
@@ -801,7 +804,9 @@ const ln=(d,c,l,w=2)=>({label:l,data:d,borderColor:c,pointRadius:0,borderWidth:w
 
 function renderActive(){$('#skMain').hidden=true;const ms=view(),empty=$('#empty');document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==tab||!ms.length);
   if(!ms.length){empty.hidden=false;const w=$('#bar i').style.width;empty.innerHTML=(w!=='0%'&&w!=='100%')?'<b>Loading…</b>':`<b>No games to show</b><p class="mute">${ALL.length?'Nothing matches these filters. Try another mode, act or agent.':'No match history is stored for this player. They may be new, inactive, or not tracked by the data provider yet.'}</p>`;return}
-  empty.hidden=true;({overview,analysis,insights,trends,records,matches,people})[tab](ms)}
+  empty.hidden=true;({overview,analysis,insights,trends,records,matches,people})[tab](tab==='matches'?ms:real(ms))}
+/* 'All modes' leaves out games without rounds in the stat tabs; the Matches tab and the Deathmatch filter still show them */
+const real=ms=>{const r=ms.filter(m=>!m.nr);return r.length?r:ms};
 
 const ring=(l,v,c)=>`<div class="tile"><div class="ring" style="--p:${isFinite(v)?v:0};--c:${c}"></div><div><b>${f(v)}%</b><span>${l}</span></div></div>`;
 function overview(ms){const g=agg(ms),rs=ms.map(m=>rrOf(m.id)).filter(v=>v!=null),net=rs.reduce((a,b)=>a+b,0);
@@ -927,17 +932,17 @@ function records(ms){const pick=(fn,mx=true)=>ms.reduce((b,m)=>(mx?fn(m)>fn(b):f
   playByMode()+`<div class="rec"><span>Longest win streak</span><b>${best}</b><small>Longest loss streak: ${bl}</small></div><div class="rec"><span>Total playtime</span><b>${hrs(g.time)}</b><small>${f(g.time/ms.length/6e4)} min average per game</small></div><div class="rec"><span>Games with an ace</span><b>${ms.filter(m=>m.k5>0).length}</b><small>${g.k5} aces in total</small></div>`}
 
 function matches(ms){$('#hist').innerHTML='<table><tr><th>Date</th><th>Result</th><th>Map</th><th>Agent</th><th>Score</th><th>Highlights</th><th>K/D/A</th><th>ACS</th><th>ADR</th><th>HS%</th><th>RR</th><th>Rank</th></tr>'+
-  ms.slice(0,shown).map(m=>`<tr class="mr ${m.win===true?'w':m.win===false?'l':''}" data-id="${esc(m.id)}"><td>${dstr(m)}<br><small class="mute">${esc(mLab(m.mode))}</small></td><td class="res ${m.win===true?'w':m.win===false?'l':''}">${m.win===true?'Win':m.win===false?'Loss':'–'}</td><td>${mimg(m.map)}${esc(m.map)}</td><td>${aimg(m.aid)}${esc(m.agent)}</td><td>${m.rw}–${m.rl}</td><td><div class="hlrow" style="justify-content:flex-start">${hlChips(m)}</div></td><td>${m.k}/${m.d}/${m.a}</td><td>${f(m.score/m.rounds)}</td><td>${f(m.dmg/m.rounds)}</td><td>${f(pct(m.hs,m.hs+m.bs+m.ls))}</td><td>${rrPill(rrOf(m.id))}</td><td>${m.mode==='competitive'?bdg(m.tid):''}</td></tr>`).join('')+'</table>';
+  ms.slice(0,shown).map(m=>`<tr class="mr ${m.win===true?'w':m.win===false?'l':''}" data-id="${esc(m.id)}"><td>${dstr(m)}<br><small class="mute">${esc(mLab(m.mode))}</small></td>${m.ffa?`<td class="res ${m.pl===1?'w':''}">${ord(m.pl)}<br><small class="mute">of ${m.np}</small></td>`:`<td class="res ${m.win===true?'w':m.win===false?'l':''}">${m.win===true?'Win':m.win===false?'Loss':'–'}</td>`}<td>${mimg(m.map)}${esc(m.map)}</td><td>${aimg(m.aid)}${esc(m.agent)}</td><td>${m.ffa?'–':`${m.rw}–${m.rl}`}</td><td><div class="hlrow" style="justify-content:flex-start">${hlChips(m)}</div></td><td>${m.k}/${m.d}/${m.a}</td><td>${m.nr?'–':f(m.score/m.rounds)}</td><td>${m.nr?'–':f(m.dmg/m.rounds)}</td><td>${f(pct(m.hs,m.hs+m.bs+m.ls))}</td><td>${rrPill(rrOf(m.id))}</td><td>${m.mode==='competitive'?bdg(m.tid):''}</td></tr>`).join('')+'</table>';
   $('#more').hidden=ms.length<=shown}
 $('#hist').onclick=e=>{const r=e.target.closest('tr.mr');if(r)openMatch(r.dataset.id)};
 
 /* full match view */
 const closeM=()=>{$('#modal').hidden=true;document.body.style.overflow=''};$('#mx').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 async function openMatch(id){$('#modal').hidden=false;document.body.style.overflow='hidden';$('#mbody').innerHTML='<div class="empty"><b>Loading match…</b></div>';
-  try{const d=await api(`/api/match?region=${P.account.region}&id=${encodeURIComponent(id)}`);if(!$('#modal').hidden)$('#mbody').innerHTML=matchHTML(d)}
+  try{const d=await api(`/api/match?region=${P.account.region}&id=${encodeURIComponent(id)}&v=2`);if(!$('#modal').hidden)$('#mbody').innerHTML=matchHTML(d)}
   catch(e){$('#mbody').innerHTML=`<div class="empty"><b>Couldn't load this match</b><p class="mute">${esc(e.message)}</p></div>`}}
 
-function hlChips(m){const c=[];if(m.k5)c.push((m.k5>1?m.k5+'× ':'')+'Ace');if(m.cl)c.push('1v'+m.cl+' Clutch');if(m.k4)c.push((m.k4>1?m.k4+'× ':'')+'4K');if(m.k3)c.push((m.k3>1?m.k3+'× ':'')+'3K');return c.map(t=>`<span class="hlc${/Ace|Clutch/.test(t)?' g':''}">${t}</span>`).join('')}
+function hlChips(m){const c=[];if(m.ffa&&m.pl===1)c.push('Winner');if(m.ffa&&m.streak>=5)c.push(m.streak+' kill streak');if(m.k5)c.push((m.k5>1?m.k5+'× ':'')+'Ace');if(m.cl)c.push('1v'+m.cl+' Clutch');if(m.k4)c.push((m.k4>1?m.k4+'× ':'')+'4K');if(m.k3)c.push((m.k3>1?m.k3+'× ':'')+'3K');return c.map(t=>`<span class="hlc${/Ace|Clutch|Winner/.test(t)?' g':''}">${t}</span>`).join('')}
 function rtl(d,mt){const pid=P.account.puuid;return d.rounds.length?`<div class="rtl">${d.rounds.map((r,i)=>{const ks=r.ks||[],mk=ks.filter(k=>k[0]===pid),dd=ks.find(k=>k[1]===pid);
   return`<div class="rnd ${r.w===mt?'W':'L'}${i===12||(i>=24&&i%2===0)?' half':''}" title="Round ${i+1}${mk.length?' · '+mk.length+' kill'+(mk.length>1?'s':'')+' ('+mk.map(k=>k[3]).join(', ')+')':''}${dd?' · died at '+tm(dd[2])+' to '+dd[3]:''}"><span class="n">${i+1}</span><span class="k">${mk.length||''}</span><span class="dx">${dd?'✕':''}</span></div>`}).join('')}</div>`:''}
 function rins(d){const pid=P.account.puuid;let fk=0,fd=0,tb=[0,0,0,0],kw={},dw={};
@@ -947,7 +952,7 @@ function rins(d){const pid=P.account.puuid;let fk=0,fd=0,tb=[0,0,0,0],kw={},dw={
   return`<div class="ri"><div><h5>Opening duels</h5><div class="bigv"><span class="up">${fk}</span> – <span class="dn">${fd}</span></div><div class="mute">first kills vs first deaths, round by round</div></div>
   <div><h5>When you die</h5>${['0–25s','25–50s','50–75s','75s+'].map((l,i)=>row(l,tb[i],mx,'var(--loss)')).join('')}</div>
   <div><h5>Weapons</h5>${tk.map(([w,n])=>wrow(w,n,tk[0][1])).join('')||'<span class="mute">No kills</span>'}${td.length?`<h5 style="margin-top:14px">Killed by</h5>${td.map(([w,n])=>wrow(w,n,td[0][1],'var(--loss)')).join('')}`:''}</div></div>`}
-function matchHTML(d){const hl=hlChips(ALL.find(x=>x.id===d.id)||{});const me=d.players.find(p=>p.puuid===P.account.puuid),mt=me?.team,mine=d.teams.find(t=>t.id===mt),won=mine?mine.won:null,rr=rrOf(d.id),top=d.players.reduce((b,p)=>p.acs>b.acs?p:b);
+function matchHTML(d){if(d.ffa)return ffaHTML(d);const hl=hlChips(ALL.find(x=>x.id===d.id)||{});const me=d.players.find(p=>p.puuid===P.account.puuid),mt=me?.team,mine=d.teams.find(t=>t.id===mt),won=mine?mine.won:null,rr=rrOf(d.id),top=d.players.reduce((b,p)=>p.acs>b.acs?p:b);
   const teamIds=[...new Set(d.players.map(p=>p.team))].sort((a,b)=>(b===mt)-(a===mt)),comp=d.mode==='competitive';
   const tl=d.rounds.map((r,i)=>`${i===12||(i>12&&(i-12)%2===0&&i>=24)?'<i class="sep"></i>':''}<i class="${r.w===mt?'W':'L'}" title="Round ${i+1} · ${esc(r.r||'')}"></i>`).join('');
   const tbl=tid=>{const t=d.teams.find(x=>x.id===tid),ps=d.players.filter(p=>p.team===tid).sort((a,b)=>b.acs-a.acs);
@@ -966,6 +971,31 @@ function mxRounds(d,mt){const pid=P.account.puuid,R=d.rounds,n=R.length;if(!n)re
 function mxDuels(d,mt){const pid=P.account.puuid,en=d.players.filter(p=>p.team!==mt),o={};d.rounds.forEach(r=>(r.ks||[]).forEach(k=>{if(k[0]===pid){(o[k[1]]??={k:0,d:0}).k++}else if(k[1]===pid){(o[k[0]]??={k:0,d:0}).d++}}));
   if(!d.rounds.some(r=>r.ks&&r.ks.length))return'<p class="mute">No kill data for this match.</p>';
   return`<div class="sc"><table><tr><th>Opponent</th><th>You killed</th><th>Killed you</th><th>Net</th></tr>${en.map(p=>{const x=o[p.puuid]||{k:0,d:0},n=x.k-x.d;return`<tr><td>${aimg(p.aid)}<span class="pn" data-n="${esc(p.name)}" data-t="${esc(p.tag)}">${esc(p.name)}<span class="mute">#${esc(p.tag)}</span></span></td><td>${x.k}</td><td>${x.d}</td><td style="color:var(--${n>0?'win':n<0?'loss':'mute'})">${n>0?'+':''}${n}</td></tr>`}).join('')}</table></div>`}
+/* deathmatch: no teams and no rounds, so a leaderboard, your kill feed and your duels */
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+function ffaHTML(d){
+  const pid=P.account.puuid,ps=d.players,me=ps.find(p=>p.puuid===pid),n=ps.length,ks=d.kills||[],mine=ks.filter(k=>k[0]===pid),died=ks.filter(k=>k[1]===pid);
+  const mins=Math.max(.5,(d.len||0)/6e4),nm=id=>{const p=ps.find(x=>x.puuid===id);return p?esc(p.name||'?'):'?'};
+  let cur=0,best=0;ks.forEach(k=>{if(k[0]===pid)best=Math.max(best,++cur);else if(k[1]===pid)cur=0});
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0],wk={},bk={};
+  mine.forEach(k=>wk[k[3]]=(wk[k[3]]||0)+1);died.forEach(k=>bk[k[0]]=(bk[k[0]]||0)+1);
+  const wt=top(wk),bt=top(bk),hl=hlChips(ALL.find(x=>x.id===d.id)||{});
+  const showA=ps.some(p=>p.a>0),showH=ps.some(p=>p.hs>0),showD=ps.some(p=>p.dmg>0);
+  const hdr=`<div class="mx-h"><div class="mx-sc ${me&&me.pl===1?'w':''}">${me?ord(me.pl):'–'}</div><div class="mx-t"><b>${esc(d.map)} · ${me?`${ord(me.pl)} of ${n}`:'Deathmatch'}</b><span>Deathmatch · ${d.t?new Date(d.t).toLocaleString():''} · ${d.len?tm(d.len):''}</span></div><div class="hlrow">${hl}</div></div>`;
+  const strip=me?`<div class="mx-st"><div><b>${me.k} – ${me.d}</b><span>Kills – deaths</span></div><div><b>${f(me.k/mins,1)}</b><span>Kills per minute</span></div><div><b>${best}</b><span>Best kill streak</span></div><div><b>${wt?esc(wt[0]):'–'}</b><span>Most kills with${wt?' · '+wt[1]:''}</span></div><div><b>${bt?nm(bt[0]):'–'}</b><span>Killed you most${bt?' · '+bt[1]+'×':''}</span></div></div>`:'';
+  const board=`<div class="sc"><table><tr><th>#</th><th>Player</th><th>K</th><th>D</th><th>K/D</th>${showA?'<th>A</th>':''}${showH?'<th>HS%</th>':''}${showD?'<th>Damage</th>':''}<th>Score</th></tr>${ps.map(p=>
+    `<tr class="${p.puuid===pid?'me':''}"><td>${p.pl}</td><td>${p.card?`<img class="pc" src="${art(p.card)}" alt="" onerror="this.style.visibility='hidden'">`:''}${aimg(p.aid)}<span class="pn" data-n="${esc(p.name||'')}" data-t="${esc(p.tag||'')}">${esc(p.name||'?')}<span class="mute">#${esc(p.tag||'')}</span></span></td><td>${p.k}</td><td>${p.d}</td><td>${f(p.k/Math.max(1,p.d),2)}</td>${showA?`<td>${p.a}</td>`:''}${showH?`<td>${p.hs==null?'–':f(p.hs)}</td>`:''}${showD?`<td>${p.dmg}</td>`:''}<td>${p.score}</td></tr>`).join('')}</table></div>`;
+  const bins=Math.max(1,Math.ceil(mins)),kb=Array(bins).fill(0),db=Array(bins).fill(0),bi=t=>Math.min(bins-1,Math.floor(t/6e4));
+  mine.forEach(k=>kb[bi(k[2])]++);died.forEach(k=>db[bi(k[2])]++);const mx=Math.max(1,...kb,...db);
+  const pace=kb.map((v,i)=>`<div class="irow"><span>${i}–${i+1} min</span><i><u style="width:${100*v/mx}%"></u></i><b>${v} K · ${db[i]} D</b></div>`).join('');
+  const feed=[...mine,...died].sort((a,b)=>a[2]-b[2]).map(k=>`<tr><td>${tm(k[2])}</td><td>${k[0]===pid?`<span class="up">You</span> eliminated ${nm(k[1])}`:`${nm(k[0])} eliminated <span class="dn">you</span>`}</td><td>${esc(k[3])}</td></tr>`).join('');
+  const o={};ks.forEach(k=>{if(k[0]===pid)(o[k[1]]??={k:0,d:0}).k++;else if(k[1]===pid)(o[k[0]]??={k:0,d:0}).d++});
+  const duels=ps.filter(p=>o[p.puuid]).sort((a,b)=>(o[b.puuid].k+o[b.puuid].d)-(o[a.puuid].k+o[a.puuid].d)).map(p=>{const x=o[p.puuid],net=x.k-x.d;
+    return`<tr><td>${aimg(p.aid)}<span class="pn" data-n="${esc(p.name||'')}" data-t="${esc(p.tag||'')}">${esc(p.name||'?')}<span class="mute">#${esc(p.tag||'')}</span></span></td><td>${x.k}</td><td>${x.d}</td><td style="color:var(--${net>0?'win':net<0?'loss':'mute'})">${net>0?'+':''}${net}</td></tr>`}).join('');
+  return hdr+`<div class="mxs">${strip}</div>`+`<div class="tabs"><button class="on" data-m="sb">Leaderboard</button><button data-m="kf">Your kills</button><button data-m="du">Duels</button></div>
+  <div class="mx-p" data-mp="sb"><div class="mt-team">${board}</div></div>
+  <div class="mx-p" data-mp="kf" hidden><div class="mt-team">${ks.length?`<h5>Pace by minute</h5>${pace}<h5 style="margin-top:18px">Every kill and death</h5><div class="sc"><table><tr><th>Time</th><th>Event</th><th>Weapon</th></tr>${feed}</table></div>`:'<p class="mute">No kill data for this match.</p>'}</div></div>
+  <div class="mx-p" data-mp="du" hidden><div class="mt-team">${duels?`<div class="sc"><table><tr><th>Player</th><th>You killed</th><th>Killed you</th><th>Net</th></tr>${duels}</table></div>`:'<p class="mute">No kill data for this match.</p>'}</div></div>`}
 $('#mbody').onclick=e=>{const tb=e.target.closest('[data-m]');if(tb){document.querySelectorAll('#mbody [data-m]').forEach(b=>b.classList.toggle('on',b===tb));document.querySelectorAll('#mbody [data-mp]').forEach(x=>x.hidden=x.dataset.mp!==tb.dataset.m);return}const p=e.target.closest('.pn');if(p){closeM();go(p.dataset.n,p.dataset.t);window.scrollTo({top:0,behavior:'smooth'})}};
 
 /* ===== Live tab ===== */
@@ -1187,13 +1217,13 @@ function buildRoster(){const ids=Object.keys(AG).sort((a,b)=>AG[a].name.localeCo
 function people(ms){
   const mates={},foes={},sizes={};
   /* deathmatch has no teams, so it says nothing about who you play with */
-  const games=ms.filter(m=>m.mode!=='deathmatch');
+  const games=ms.filter(m=>!m.nr);
   games.forEach(m=>{
     if(m.psize)(sizes[m.psize]||(sizes[m.psize]=[])).push(m);
     (m.ppl||[]).forEach(([id,n,t,ally,aid])=>{const o=ally?mates:foes,e=o[id]||(o[id]={n,t,g:0,w:0,l:0,q:0,ag:{},v:[0,0,0,0,0,0]});
       e.g++;if(m.win===true)e.w++;else if(m.win===false)e.l++;e.ag[aid]=(e.ag[aid]||0)+1;
       if((m.party||[]).includes(id))e.q++;(m.vs?.[id]||[]).forEach((x,i)=>e.v[i]+=x)})});
-  duoCard(games,mates);
+  duoCard(games);
   const met=o=>Object.values(o).filter(e=>e.g>=2),top=e=>Object.entries(e.ag).sort((x,y)=>y[1]-x[1])[0]?.[0];
   const prow=(e,sub,right,cls)=>`<div class="prow" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}">${aimg(top(e))}<div><b>${esc(e.n||'?')}<span class="mute"> #${esc(e.t||'')}</span></b><small>${sub}</small></div><b class="${cls}">${right}</b></div>`;
   const none=t=>`<p class="mute">${t}</p>`;
@@ -1213,29 +1243,64 @@ function people(ms){
     .map(e=>prow(e,`${e.g} games · you ${e.v[0]}, them ${e.v[1]}`,`${e.v[0]}–${e.v[1]}`,sign>0?'lb':'lg')).join('')||none('No repeat opponent stands out yet.');
   $('#nemesis').innerHTML=duels(1);$('#prey').innerHTML=duels(-1)}
 
-/* ---- the person you queue with most ---- */
-function duoCard(games,mates){
-  const el=$('#duoCard'),by_={};games.forEach(m=>(m.party||[]).forEach(id=>(by_[id]||(by_[id]=[])).push(m)));
-  const duos=Object.entries(by_).filter(([id,g])=>g.length>=2&&mates[id]).sort((a,b)=>b[1].length-a[1].length);
-  el.hidden=!duos.length;if(!duos.length)return;
-  const [id,tg]=duos.find(d=>d[0]===DUO)||duos[0],e=mates[id];
+/* ---- duo: the teammate you regularly queue with. If nobody qualifies there are no duo cards ---- */
+const DAY=864e5;
+function findDuos(){
+  const base=ALL.filter(m=>!m.nr&&m.psize&&m.t);if(base.length<10)return[];
+  const cnt={},last={},who={};let newest=0;
+  base.forEach(m=>{const t=+dt(m);newest=Math.max(newest,t);
+    (m.party||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1;last[id]=Math.max(last[id]||0,t)});
+    (m.ppl||[]).forEach(([id,n,tg])=>{if(!who[id])who[id]={n,t:tg}})});
+  /* a duo: partied with you in 5+ games, in at least 1 of 10 of your games, and seen within 45 days of your newest game */
+  return Object.keys(cnt).filter(id=>cnt[id]>=5&&cnt[id]/base.length>=.1&&newest-last[id]<=45*DAY)
+    .sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).map(id=>({id,games:cnt[id],...who[id]}))}
+function duoCard(games){
+  const A=$('#duoCard'),B=$('#duoFun'),duos=findDuos();
+  A.hidden=B.hidden=!duos.length;if(!duos.length){A.innerHTML=B.innerHTML='';return}
+  const d=duos.find(x=>x.id===DUO)||duos[0],id=d.id;DUO=id;
+  const inP=m=>(m.party||[]).includes(id),name=esc(d.n||'?'),agName=m=>AG[(m.ppl||[]).find(p=>p[0]===id)?.[4]]?.name;
   const res=g=>{const w=g.filter(m=>m.win===true).length,l=g.filter(m=>m.win===false).length;return{w,l,wr:w+l?100*w/(w+l):NaN}};
-  const wo=games.filter(m=>m.psize&&!m.party.includes(id)),a=res(tg),b=res(wo),you=agg(tg),without=agg(wo);
-  const them=tg.reduce((s,m)=>{const x=m.pm?.[id];if(x){s.k+=x[0];s.d+=x[1];s.a+=x[2];s.sc+=x[3];s.r+=m.rounds}return s},{k:0,d:0,a:0,sc:0,r:0});
-  const sum=k=>tg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0);
-  const best=key=>{const o={};tg.forEach(m=>{const k=key(m);if(k)(o[k]||(o[k]=[])).push(m)});
-    return Object.entries(o).map(([k,g])=>({k,n:g.length,wr:res(g).wr})).filter(x=>x.n>=2&&isFinite(x.wr)).sort((x,y)=>y.wr-x.wr||y.n-x.n)[0]};
-  const map=best(m=>m.map),comp=best(m=>{const x=AG[(m.ppl||[]).find(p=>p[0]===id)?.[4]]?.name;return x&&m.agent?`${m.agent} + ${x}`:''});
-  const order=[...tg].sort((x,y)=>dt(y)-dt(x));let cur=0,run=0,long_=0;
-  for(const m of order){if(m.win!==order[0].win||m.win==null)break;cur++}
-  for(const m of order){run=m.win===true?run+1:0;long_=Math.max(long_,run)}
-  const pc=v=>isFinite(v)?f(v)+'%':'–',only=tg.filter(m=>m.psize===2).length;
-  const row=(l,x,y)=>`<tr><td class="mute">${l}</td><td>${x}</td><td>${y}</td></tr>`,line=(l,v)=>`<div class="irow"><span>${l}</span><i style="visibility:hidden"></i><b>${v}</b></div>`;
-  el.innerHTML=`<h3>Your duo <small class="mute">· games queued together, in the current filter</small></h3>
-   <div class="duo-h"><b><span class="rc" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}" style="cursor:pointer">${esc(e.n||'?')} <span class="mute">#${esc(e.t||'')}</span></span></b>${duos.length>1?duos.slice(0,5).map(([i])=>`<button type="button" class="chip${i===id?' on':''}" data-duo="${esc(i)}">${esc(mates[i].n||'?')}</button>`).join(''):''}</div>
-   <div class="g g3"><div>${line('Together',`${tg.length} games · ${a.w}W ${a.l}L`)+line('Just you two',only+' games')+line('Win rate together',pc(a.wr))+line('Win rate without them',pc(b.wr))+(wo.length?line('Your ACS with / without',`${f(you.acs)} / ${f(without.acs)}`):'')}</div>
-    <div><table><tr><th></th><th>You</th><th>${esc(e.n||'?')}</th></tr>${row('K/D',f(you.kd,2),them.r?f(them.k/Math.max(1,them.d),2):'–')+row('ACS',f(you.acs),them.r?f(them.sc/them.r):'–')+row('Kills',you.k,them.k)+row('Assists on the other',sum(3),sum(2))+row('Trades for the other',sum(5),sum(4))}</table></div>
-    <div>${line('Best map',map?`${esc(map.k)} · ${pc(map.wr)} of ${map.n}`:'–')+line('Best agent pair',comp?`${esc(comp.k)} · ${pc(comp.wr)} of ${comp.n}`:'–')+line('Longest win streak',long_)+line('Right now',order[0].win==null?'–':`${cur} ${order[0].win?'win':'loss'}${cur>1?(order[0].win?'s':'es'):''} in a row`)+line('Last played together',dstr(order[0]))}</div></div>`}
+  const pc=v=>isFinite(v)?f(v)+'%':'–',line=(l,v)=>`<div class="irow"><span>${l}</span><i style="visibility:hidden"></i><b>${v}</b></div>`;
+  const head=`<div class="duo-h"><b><span class="rc" data-n="${esc(d.n||'')}" data-t="${esc(d.t||'')}" style="cursor:pointer">${name} <span class="mute">#${esc(d.t||'')}</span></span></b>${duos.length>1?duos.map(x=>`<button type="button" class="chip${x.id===id?' on':''}" data-duo="${esc(x.id)}">${esc(x.n||'?')}</button>`).join(''):''}</div>`;
+
+  /* card 1: are you better together? (follows the filters) */
+  const tg=games.filter(inP),wo=games.filter(m=>m.psize&&!inP(m));
+  if(!tg.length)A.innerHTML=`<h3>Your duo <small class="mute">· compatibility</small></h3>${head}<p class="mute">No games with ${name} in this filter.</p>`;
+  else{
+    const a=res(tg),b=res(wo),you=agg(tg),without=agg(wo),delta=a.wr-b.wr;
+    const th=tg.reduce((s,m)=>{const x=m.pm?.[id];if(x){s.k+=x[0];s.d+=x[1];s.a+=x[2];s.sc+=x[3];s.r+=m.rounds;s.g++;s.my+=m.d}return s},{k:0,d:0,a:0,sc:0,r:0,g:0,my:0});
+    const sum=k=>tg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0),hi=[0,0];
+    tg.forEach(m=>{const x=m.pm?.[id];if(!x)return;const y=m.score/m.rounds,z=x[3]/m.rounds;if(y>z)hi[0]++;else if(z>y)hi[1]++});
+    const grpBy=key=>{const o={};tg.forEach(m=>{const k=key(m);if(k)(o[k]||(o[k]=[])).push(m)});return Object.entries(o).map(([k,g])=>({k,n:g.length,wr:res(g).wr})).filter(x=>x.n>=3&&isFinite(x.wr)).sort((x,y)=>y.wr-x.wr||y.n-x.n)};
+    const maps=grpBy(m=>m.map),pairs=grpBy(m=>{const x=agName(m);return x&&m.agent?`${m.agent} + ${x}`:''});
+    const tag=x=>x?`${esc(x.k)} · ${pc(x.wr)} of ${x.n}`:'–',row=(l,x,y)=>`<tr><td class="mute">${l}</td><td>${x}</td><td>${y}</td></tr>`;
+    A.innerHTML=`<h3>Your duo <small class="mute">· compatibility, in the current filter</small></h3>${head}
+     <div class="g g3"><div><h5>Better together?</h5>${line('Win rate together',`${pc(a.wr)} · ${a.w}W ${a.l}L`)+line('Win rate without them',`${pc(b.wr)} · ${wo.length} games`)+line('Difference',isFinite(delta)?`<span class="${delta>=0?'up':'dn'}">${delta>0?'+':''}${f(delta)} pts</span>`:'–')+line('Your K/D with / without',`${f(you.kd,2)} / ${wo.length?f(without.kd,2):'–'}`)+line('Your ACS with / without',`${f(you.acs)} / ${wo.length?f(without.acs):'–'}`)}</div>
+      <div><h5>You and ${name}</h5><table><tr><th></th><th>You</th><th>${name}</th></tr>${row('K/D',f(you.kd,2),th.d?f(th.k/th.d,2):'–')+row('ACS',f(you.acs),th.r?f(th.sc/th.r):'–')+row('Kills',you.k,th.k)+row('Higher ACS in',hi[0]+' games',hi[1]+' games')+row('Assists for the other',sum(3),sum(2))+row('Trades for the other',sum(5),sum(4))}</table></div>
+      <div><h5>Where it works</h5>${line('They traded your deaths',th.my?pc(100*sum(4)/th.my):'–')+line('You traded theirs',th.d?pc(100*sum(5)/th.d):'–')+line('Best map',tag(maps[0]))+line('Toughest map',maps.length>1?tag(maps[maps.length-1]):'–')+line('Best agent pair',tag(pairs[0]))}</div></div>
+     ${tg.length<15||wo.length<15?`<p class="note">With under 15 games on either side, treat the gaps as a hint, not a verdict.</p>`:''}`}
+
+  /* card 2: little things about the two of you (ignores the filters, uses every loaded game together) */
+  const dg=ALL.filter(m=>!m.nr&&inP(m)).sort((x,y)=>dt(x)-dt(y));
+  const days=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'],part=h=>h<5||h>=22?'late night':h<12?'morning':h<17?'afternoon':'evening';
+  const top=a=>{const o={};a.forEach(x=>o[x]=(o[x]||0)+1);return Object.entries(o).sort((x,y)=>y[1]-x[1])[0]};
+  const wd=top(dg.map(m=>days[dt(m).getDay()])),pt=top(dg.map(m=>part(dt(m).getHours())));
+  let s0=0,bestS={n:0,from:0,to:0};
+  dg.forEach((m,i)=>{if(i&&+dt(m)-+dt(dg[i-1])>(dg[i-1].len||0)+45*60e3)s0=i;const n=i-s0+1;if(n>bestS.n)bestS={n,from:s0,to:i}});
+  const sFrom=dg[bestS.from],sTo=dg[bestS.to],span=sFrom&&sTo?+dt(sTo)+(sTo.len||0)-+dt(sFrom):0;
+  const pr=top(dg.map(m=>{const x=agName(m);return x&&m.agent?`${m.agent} + ${x}`:''}).filter(Boolean));
+  const win=dg.filter(m=>m.win===true&&m.rw!=null).sort((x,y)=>(y.rw-y.rl)-(x.rw-x.rl))[0];
+  let run=0,streak=0;dg.forEach(m=>{run=m.win===true?run+1:0;streak=Math.max(streak,run)});
+  const vsum=k=>dg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0),ace=[dg.reduce((s,m)=>s+(m.k5||0),0),vsum(6),vsum(7),vsum(8)];
+  const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  B.innerHTML=`<h3>You and ${name} <small class="mute">· every game together that is loaded</small></h3><div class="sg">${
+    tile(dg.length,'games together')+tile(hrs(dg.reduce((s,m)=>s+(m.len||0),0)),'in lobbies together')+tile(dstr(dg[0]),'earliest game together we can see')+tile(dstr(dg[dg.length-1]),'latest game together')
+    +tile(wd&&pt?`${wd[0]} · ${pt[0]}`:'–','when you usually queue (your time)')
+    +tile(bestS.n>1?`${bestS.n} games`:'–',bestS.n>1?`longest session in a row · ${hrs(span)} · ${dstr(sFrom)}`:'longest session in a row')
+    +tile(pr?esc(pr[0]):'–',pr?`most common agent pair · ${pr[1]} games`:'most common agent pair')
+    +tile(win?`${win.rw}–${win.rl}`:'–',win?`biggest win together · ${esc(win.map||'')}`:'biggest win together')
+    +tile(`${ace[0]} – ${ace[1]}`,`aces · you – ${name}`)+tile(`${ace[2]} – ${ace[3]}`,`aces stolen · you took – ${name} took`)
+    +tile(streak,'longest win streak together')}</div><p class="note">An ace is five kills by one player in a round. A stolen ace is when one of you had four of the five kills and the other took the last one.</p>`}
 $('#duoCard').onclick=e=>{const b=e.target.closest('[data-duo]');if(b){DUO=b.dataset.duo;renderActive()}};
 
 /* ---- total playtime (every mode, ignores filters) ---- */
