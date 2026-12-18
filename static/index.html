@@ -330,6 +330,9 @@ body{background:var(--bg)!important}
 .pbars{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:14px}.pbars i{flex:1;border-radius:2px;background:var(--ac2);min-height:3px}
 .vs{display:flex;align-items:center;justify-content:space-around;gap:10px;text-align:center}.vs .bdg{width:76px;height:76px}.vs small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.vs b{display:block;font-size:17px}
 .note{font-size:12px;color:var(--mute);margin:12px 0 0}
+#loadBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mute)}#loadBar[hidden]{display:none}
+#career details{margin-top:12px}#career summary{cursor:pointer;color:var(--mute);font-size:13px}
+.duo-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.duo-h b{font-size:18px;margin-right:auto}
 
 /* ===== hero v2 ===== */
 .hero{border:0;border-radius:20px;background:#0e1621;min-height:240px}
@@ -609,6 +612,8 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
  <div id="skel" hidden><div class="skel"></div><div class="sk-tiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><div class="sk-cards"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div>
 <div id="main" hidden>
  <div class="hero" id="hero"></div>
+ <div class="card mt" id="career" hidden></div>
+ <div id="loadBar" hidden></div>
  <div class="filters"><div class="chips" id="modes"></div><div class="sel"><select id="modeSel" aria-label="Game mode"></select><select id="season"></select><select id="agentSel"></select></div></div>
  <div class="tabs" id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="analysis">Analysis</button><button data-t="insights">Insights</button><button data-t="trends">Trends</button><button data-t="people">People</button><button data-t="records">Records</button><button data-t="matches">Matches</button></div>
  <div id="skMain" hidden><div class="sk-tiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><div class="g g2 mt"><div class="card"><h3>Results</h3><i class="sk" style="height:200px"></i></div><div class="card"><h3>Playstyle profile</h3><i class="sk" style="height:200px"></i></div></div><div class="card mt"><h3>Recent form · last 20 games</h3><div class="dots"><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i><i class="sk" style="width:38px;height:30px"></i></div></div><div class="card mt"><h3>All stats</h3><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i><i class="sk" style="height:18px;margin:14px 0"></i></div></div>
@@ -629,7 +634,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div class="card"><h3>Games by weekday</h3><div class="ch sm"><canvas id="c6"></canvas></div></div>
   <div class="card"><h3>Activity · last 26 weeks</h3><div class="heat" id="heat"></div></div></div></div>
  <div data-p="records" hidden><div class="g g3" id="rec"></div></div>
- <div data-p="people" hidden><div class="g g2"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
+ <div data-p="people" hidden><div class="card" id="duoCard" hidden></div><div class="g g2 mt"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
   <div class="card mt"><h3>Teamwork <small class="mute">· teammates from 2+ games</small></h3><div class="sc" id="team"></div></div>
   <div class="g g3 mt"><div class="card"><h3>Solo or stacked <small class="mute">· by your party size</small></h3><div id="party"></div></div><div class="card"><h3>Nemeses <small class="mute">· kill you more than you kill them</small></h3><div id="nemesis"></div></div><div class="card"><h3>Favourite targets <small class="mute">· you win the duel</small></h3><div id="prey"></div></div></div></div>
 <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
@@ -687,7 +692,7 @@ let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'comp
 
 const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>{const i=$('#bar i');if(p===0){i.style.opacity=0;setTimeout(()=>{if(i.style.opacity==='0')i.style.width='0'},350)}else{i.style.opacity=1;i.style.width=(p*100)+'%'}};
 async function api(u,o){const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
-function reset(){token++;$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
+function reset(){token++;NEXT=0;HEND=false;BUSYH=false;FRESH=false;DUO='';for(const id of ['career','loadBar','duoCard'])$('#'+id).hidden=true,$('#'+id).innerHTML='';$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
   $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel','modeSel'])$('#'+id).innerHTML='',delete $('#'+id).dataset.h;msg('');prog(0)}
 
 /* recent searches double as suggestions */
@@ -711,15 +716,41 @@ async function search(name,tag,fresh){reset();loadAssets();const my=token;$('#la
   catch(e){if(my===token){$('#skel').hidden=true;prog(0);msg(e.message==='Not found'?`No player found for ${name}#${tag}. Check the spelling and tag.`:e.message,'err')}return}
   if(my!==token)return;$('#skel').hidden=true;const a=P.account;(P.rr||[]).forEach(x=>RRM[x.id]=x);
   saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();$('#skMain').hidden=false;
-  const page=n=>api(`/api/matches?region=${a.region}&name=${encodeURIComponent(a.name)}&tag=${encodeURIComponent(a.tag)}&puuid=${a.puuid}&start=${n}`);
-  for(let s=0,end=false;s<MAX&&!end;){msg(`Loading match history… ${ALL.length} games so far`);prog(Math.min(.9,.1+s/MAX));
-    const starts=[];for(let i=0,n=s?3:1;i<n&&s+i*10<MAX;i++)starts.push(s+i*10);s+=10*starts.length; /* page 1 alone so stats show fast, then 3 in parallel */
-    const res=await Promise.allSettled(starts.map(page));if(my!==token)return;
-    for(const x of res){if(x.status==='rejected'){msg(`Stopped early: ${x.reason.message}. Showing ${ALL.length} games loaded so far.`,'warn');end=true;break}
-      ALL.push(...x.value.matches);if(x.value.raw<10){end=true;break}}
+  FRESH=!!fresh;loadCareer(my);
+  await loadHistory(my,FIRST)}
+
+/* 50 games first, so a search finishes quickly; older games only when asked for */
+const FIRST=50;let NEXT=0,HEND=false,BUSYH=false,FRESH=false,DUO='';
+async function loadHistory(my,target){
+  if(BUSYH)return;BUSYH=true;loadBar();
+  const a=P.account,from=NEXT;target=Math.min(target,MAX);
+  const page=n=>api(`/api/matches?region=${a.region}&name=${encodeURIComponent(a.name)}&tag=${encodeURIComponent(a.tag)}&puuid=${a.puuid}&start=${n}${FRESH?'&fresh=1':''}`);
+  let failed='';
+  while(NEXT<target&&!HEND&&!failed){
+    const loading=`Loading match history… ${ALL.length} games so far`;msg(loading);prog(Math.min(.9,.1+(NEXT-from)/Math.max(10,target-from)));
+    const starts=[];for(let i=0,n=NEXT?4:1;i<n&&NEXT+i*10<target;i++)starts.push(NEXT+i*10); /* page 1 alone so stats show fast, then 4 in parallel */
+    const slow=setTimeout(()=>{if(my===token)msg(`${loading}. Waiting on the data provider's rate limit…`,'warn')},6000);
+    const res=await Promise.allSettled(starts.map(page));clearTimeout(slow);if(my!==token)return;
+    const have=new Set(ALL.map(m=>m.id)); /* a new game can shift pages, so never count one twice */
+    for(const x of res){if(x.status==='rejected'){failed=x.reason.message;break}
+      NEXT+=10;ALL.push(...x.value.matches.filter(m=>!have.has(m.id)&&have.add(m.id)));if(x.value.raw<10){HEND=true;break}}
     filters();softRender()}
-  if(my!==token)return;if(!ALL.some(inMode))S.mode='all';filters();renderActive();prog(1);setTimeout(()=>prog(0),600);
-  if($('#msg').className!=='warn'){const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}}
+  BUSYH=false;if(!ALL.some(inMode))S.mode='all';filters();renderActive();loadBar();prog(1);setTimeout(()=>prog(0),600);
+  if(failed)return msg(`Stopped early: ${failed}. Showing ${ALL.length} games loaded so far.`,'warn');
+  const t=ALL.length?`Ready · ${ALL.length} games analysed`:'';msg(t);if(t)setTimeout(()=>{if($('#msg').textContent===t&&!$('#msg').className)msg('')},2400)}
+function loadBar(){const el=$('#loadBar');el.hidden=!P||BUSYH||HEND||NEXT>=MAX;if(el.hidden)return;
+  el.innerHTML=`<span>Stats below use your latest ${ALL.length} games.</span><button type="button" class="chip" data-more="100">Load 100 more</button><button type="button" class="chip" data-more="${MAX}">Load all</button>`}
+$('#loadBar').onclick=e=>{const n=+e.target.dataset?.more;if(n)loadHistory(token,NEXT+n)};
+
+async function loadCareer(my){const a=P.account;
+  try{const c=await api(`/api/career?region=${a.region}&puuid=${a.puuid}${FRESH?'&fresh=1':''}`);if(my!==token||!c.total.games)return;
+    const t=c.total,pc=v=>v==null?'–':f(v)+'%',cell=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`,el=$('#career');
+    el.innerHTML=`<h3>Career · competitive <small class="mute">· every stored game, not affected by the filters</small></h3>
+     <div class="sg">${cell(t.games,'Games')+cell(pc(t.wr),'Win rate')+cell(f(t.kd,2),'K/D')+cell(f(t.acs),'ACS')+cell(pc(t.hs),'Headshot %')}</div>
+     <details><summary>By act and agent</summary><div class="sc"><table><tr><th>Act</th><th>Games</th><th>Win%</th><th>K/D</th><th>ACS</th><th>HS%</th></tr>${[...c.acts.map(x=>({...x,name:sLab(x.name)})),...c.agents].map((x,i)=>
+       `${i===c.acts.length?'<tr><th>Agent</th><th colspan="5"></th></tr>':''}<tr><td>${esc(x.name)}</td><td>${x.games}</td><td>${pc(x.wr)}</td><td>${f(x.kd,2)}</td><td>${f(x.acs)}</td><td>${pc(x.hs)}</td></tr>`).join('')}</table></div></details>
+     <p class="note">The data provider may be missing some older games.</p>`;el.hidden=false}
+  catch(e){/* the summary is extra: the match history below still loads */}}
 
 function mainAgent(){const o={};ALL.forEach(m=>{if(m.aid)(o[m.aid]??={n:0,name:m.agent}).n++});const e=Object.entries(o).sort((x,y)=>y[1].n-x[1].n)[0];return e?{id:e[0],name:e[1].name,share:100*e[1].n/ALL.length}:null}
 let _srt=0,_sl=0;function softRender(){const w=900-(Date.now()-_sl);clearTimeout(_srt);if(w<=0){_sl=Date.now();renderActive()}else _srt=setTimeout(()=>{_sl=Date.now();renderActive()},w)}
@@ -1162,6 +1193,7 @@ function people(ms){
     (m.ppl||[]).forEach(([id,n,t,ally,aid])=>{const o=ally?mates:foes,e=o[id]||(o[id]={n,t,g:0,w:0,l:0,q:0,ag:{},v:[0,0,0,0,0,0]});
       e.g++;if(m.win===true)e.w++;else if(m.win===false)e.l++;e.ag[aid]=(e.ag[aid]||0)+1;
       if((m.party||[]).includes(id))e.q++;(m.vs?.[id]||[]).forEach((x,i)=>e.v[i]+=x)})});
+  duoCard(games,mates);
   const met=o=>Object.values(o).filter(e=>e.g>=2),top=e=>Object.entries(e.ag).sort((x,y)=>y[1]-x[1])[0]?.[0];
   const prow=(e,sub,right,cls)=>`<div class="prow" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}">${aimg(top(e))}<div><b>${esc(e.n||'?')}<span class="mute"> #${esc(e.t||'')}</span></b><small>${sub}</small></div><b class="${cls}">${right}</b></div>`;
   const none=t=>`<p class="mute">${t}</p>`;
@@ -1181,11 +1213,36 @@ function people(ms){
     .map(e=>prow(e,`${e.g} games · you ${e.v[0]}, them ${e.v[1]}`,`${e.v[0]}–${e.v[1]}`,sign>0?'lb':'lg')).join('')||none('No repeat opponent stands out yet.');
   $('#nemesis').innerHTML=duels(1);$('#prey').innerHTML=duels(-1)}
 
+/* ---- the person you queue with most ---- */
+function duoCard(games,mates){
+  const el=$('#duoCard'),by_={};games.forEach(m=>(m.party||[]).forEach(id=>(by_[id]||(by_[id]=[])).push(m)));
+  const duos=Object.entries(by_).filter(([id,g])=>g.length>=2&&mates[id]).sort((a,b)=>b[1].length-a[1].length);
+  el.hidden=!duos.length;if(!duos.length)return;
+  const [id,tg]=duos.find(d=>d[0]===DUO)||duos[0],e=mates[id];
+  const res=g=>{const w=g.filter(m=>m.win===true).length,l=g.filter(m=>m.win===false).length;return{w,l,wr:w+l?100*w/(w+l):NaN}};
+  const wo=games.filter(m=>m.psize&&!m.party.includes(id)),a=res(tg),b=res(wo),you=agg(tg),without=agg(wo);
+  const them=tg.reduce((s,m)=>{const x=m.pm?.[id];if(x){s.k+=x[0];s.d+=x[1];s.a+=x[2];s.sc+=x[3];s.r+=m.rounds}return s},{k:0,d:0,a:0,sc:0,r:0});
+  const sum=k=>tg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0);
+  const best=key=>{const o={};tg.forEach(m=>{const k=key(m);if(k)(o[k]||(o[k]=[])).push(m)});
+    return Object.entries(o).map(([k,g])=>({k,n:g.length,wr:res(g).wr})).filter(x=>x.n>=2&&isFinite(x.wr)).sort((x,y)=>y.wr-x.wr||y.n-x.n)[0]};
+  const map=best(m=>m.map),comp=best(m=>{const x=AG[(m.ppl||[]).find(p=>p[0]===id)?.[4]]?.name;return x&&m.agent?`${m.agent} + ${x}`:''});
+  const order=[...tg].sort((x,y)=>dt(y)-dt(x));let cur=0,run=0,long_=0;
+  for(const m of order){if(m.win!==order[0].win||m.win==null)break;cur++}
+  for(const m of order){run=m.win===true?run+1:0;long_=Math.max(long_,run)}
+  const pc=v=>isFinite(v)?f(v)+'%':'–',only=tg.filter(m=>m.psize===2).length;
+  const row=(l,x,y)=>`<tr><td class="mute">${l}</td><td>${x}</td><td>${y}</td></tr>`,line=(l,v)=>`<div class="irow"><span>${l}</span><i style="visibility:hidden"></i><b>${v}</b></div>`;
+  el.innerHTML=`<h3>Your duo <small class="mute">· games queued together, in the current filter</small></h3>
+   <div class="duo-h"><b><span class="rc" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}" style="cursor:pointer">${esc(e.n||'?')} <span class="mute">#${esc(e.t||'')}</span></span></b>${duos.length>1?duos.slice(0,5).map(([i])=>`<button type="button" class="chip${i===id?' on':''}" data-duo="${esc(i)}">${esc(mates[i].n||'?')}</button>`).join(''):''}</div>
+   <div class="g g3"><div>${line('Together',`${tg.length} games · ${a.w}W ${a.l}L`)+line('Just you two',only+' games')+line('Win rate together',pc(a.wr))+line('Win rate without them',pc(b.wr))+(wo.length?line('Your ACS with / without',`${f(you.acs)} / ${f(without.acs)}`):'')}</div>
+    <div><table><tr><th></th><th>You</th><th>${esc(e.n||'?')}</th></tr>${row('K/D',f(you.kd,2),them.r?f(them.k/Math.max(1,them.d),2):'–')+row('ACS',f(you.acs),them.r?f(them.sc/them.r):'–')+row('Kills',you.k,them.k)+row('Assists on the other',sum(3),sum(2))+row('Trades for the other',sum(5),sum(4))}</table></div>
+    <div>${line('Best map',map?`${esc(map.k)} · ${pc(map.wr)} of ${map.n}`:'–')+line('Best agent pair',comp?`${esc(comp.k)} · ${pc(comp.wr)} of ${comp.n}`:'–')+line('Longest win streak',long_)+line('Right now',order[0].win==null?'–':`${cur} ${order[0].win?'win':'loss'}${cur>1?(order[0].win?'s':'es'):''} in a row`)+line('Last played together',dstr(order[0]))}</div></div>`}
+$('#duoCard').onclick=e=>{const b=e.target.closest('[data-duo]');if(b){DUO=b.dataset.duo;renderActive()}};
+
 /* ---- total playtime (every mode, ignores filters) ---- */
 const long=ms=>`${Math.floor(ms/36e5)} h ${Math.floor(ms%36e5/6e4)} min`;
 function playChip(){const el=$('#playChip');if(!el)return;el.innerHTML=`Playtime <b>${long(ALL.reduce((a,m)=>a+(m.len||0),0))}</b>`;el.title=`All modes, across the ${ALL.length} games loaded`}
 function playByMode(){const o={};ALL.forEach(m=>o[grp(m.mode)]=(o[grp(m.mode)]||0)+(m.len||0));const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),tot=e.reduce((a,x)=>a+x[1],0);
-  return`<div class="rec" style="grid-column:1/-1"><span>Full playtime, all modes</span><b>${long(tot)}</b>${e.map(([k,v])=>`<div class="irow"><span>${esc(mLab(k))}</span><i><u style="width:${pct(v,tot)||0}%"></u></i><b>${long(v)}</b></div>`).join('')}<small>From the ${ALL.length} games the data provider returned (up to ${MAX}). Your in-game total can be higher.</small></div>`}
+  return`<div class="rec" style="grid-column:1/-1"><span>Full playtime, all modes</span><b>${long(tot)}</b>${e.map(([k,v])=>`<div class="irow"><span>${esc(mLab(k))}</span><i><u style="width:${pct(v,tot)||0}%"></u></i><b>${long(v)}</b></div>`).join('')}<small>From the ${ALL.length} games loaded so far (up to ${MAX}). Your in-game total can be higher.</small></div>`}
 
 /* ---- Analysis tab: rule-based read of the filtered games ---- */
 function analysis(ms){const el=$('#scout');if(ms.length<10){el.innerHTML=`<div class="card"><h2>Analysis needs 10 games</h2><p class="mute">This filter has ${ms.length}. Widen the mode, act or agent filter.</p></div>`;return}

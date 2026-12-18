@@ -1,5 +1,5 @@
 """Valorant career lookup: FastAPI backend. Run: uvicorn app:app --reload"""
-import asyncio, hmac, math, os, re, secrets, time
+import asyncio, base64, gzip, hmac, json, math, os, re, secrets, time
 from pathlib import Path
 import aiohttp
 from datetime import datetime
@@ -14,22 +14,54 @@ app = FastAPI()
 app.add_middleware(GZipMiddleware, minimum_size=800)
 _cache = {}
 
-async def cached(key, ttl, fn, post=lambda d: d):
+# Optional shared cache (Upstash Redis, free tier). Vercel runs several server copies that each forget everything
+# when they go to sleep; this lets them share what was already fetched. Without the variables it is simply off.
+REDIS_URL = os.environ.get("UPSTASH_REDIS_REST_URL") or os.environ.get("KV_REST_API_URL")
+REDIS_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or os.environ.get("KV_REST_API_TOKEN")
+
+async def _redis(*cmd):
+    """One Redis command over HTTPS. Any problem just means "not cached"."""
+    if not (REDIS_URL and REDIS_TOKEN):
+        return None
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2)) as s:
+            async with s.post(REDIS_URL, json=list(cmd), headers={"Authorization": f"Bearer {REDIS_TOKEN}"}) as r:
+                return (await r.json(content_type=None)).get("result")
+    except Exception:
+        return None
+
+async def cached(key, ttl, fn, post=lambda d: d, fresh=False):
+    """Memory first, then the shared cache, then the provider. fresh=True (the refresh button) only accepts
+    copies under 30s old, to spare the rate limit."""
+    age = min(ttl, 30) if fresh else ttl
     hit = _cache.get(key)
-    if hit and time.time() - hit[0] < ttl:
+    if hit and time.time() - hit[0] < age:
         return hit[1]
+    raw = await _redis("GET", "db2:" + key)
+    if raw:
+        try:
+            t, val = json.loads(gzip.decompress(base64.b64decode(raw)))
+            if time.time() - t < age:
+                _cache[key] = (t, val)
+                return val
+        except (ValueError, OSError, TypeError):
+            pass
     status, data = await fn()
     if status != 200:
         raise HTTPException(status or 502, {429: "Rate limited by data provider, retry shortly",
                                             404: "Not found"}.get(status, f"Data provider returned {status}"))
     val = post(data.get("data"))
-    _cache[key] = (time.time(), val)
+    now = time.time()
+    _cache[key] = (now, val)
+    if REDIS_URL:
+        packed = base64.b64encode(gzip.compress(json.dumps([now, val]).encode(), 5)).decode()
+        await _redis("SET", "db2:" + key, packed, "EX", int(ttl))
     return val
 
-def forget(match):
-    """Drop cached entries for a manual refresh. Anything under 30s old stays, to spare the rate limit."""
-    for k in [k for k, v in _cache.items() if match(k) and time.time() - v[0] > 30]:
-        del _cache[k]
+def cdn(value, seconds, fresh=False):
+    """Let Vercel's edge answer repeat requests without running the server at all (free, no setup)."""
+    cc = "no-store" if fresh else f"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={seconds}"
+    return JSONResponse(value, headers={"Cache-Control": cc})
 
 def parse(m, puuid):
     """Reduce one v4 match to the numbers needed for the logged-in player's stats."""
@@ -103,6 +135,8 @@ def parse(m, puuid):
                 tally(avenger, 4)
             elif avenger == puuid and victim in mates:
                 tally(victim, 5)
+    pm = {p["puuid"]: [p["stats"]["kills"], p["stats"]["deaths"], p["stats"]["assists"], p["stats"]["score"]]
+          for p in m["players"] if p["puuid"] in party}
     wp = {}
     for k in m.get("kills", []):
         if k["killer"]["puuid"] == puuid:
@@ -125,7 +159,7 @@ def parse(m, puuid):
             if sd < 1e-9: zs = None; break
             zs.append((rows[puuid][i] - mu) / sd)
         if zs: z = round(sum(zs) / 3, 3)
-    return dict(ppl=ppl, vs=vs, party=party, psize=len(party) + 1 if pid else None, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
+    return dict(ppl=ppl, vs=vs, party=party, pm=pm, psize=len(party) + 1 if pid else None, wp=wp, id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms") or 0,
                 map=(md.get("map") or {}).get("name"), agent=(me.get("agent") or {}).get("name"),
                 season=(md.get("season") or {}).get("short"), tier=(me.get("tier") or {}).get("name"), tid=(me.get("tier") or {}).get("id"),
                 win=None if rw == rl else bool(mine.get("won")), rw=rw, rl=rl, rounds=len(rounds) or rw + rl or 1, mode=q, aid=(me.get("agent") or {}).get("id"),
@@ -159,20 +193,52 @@ def rr_merge(hist, stored):
 @app.get("/api/profile")
 async def profile(name: str, tag: str, fresh: bool = False):
     key = f"{name.lower()}#{tag.lower()}"
-    if fresh:
-        forget(lambda k: k in (p + key for p in ("a:", "m:", "h:", "s:")))
-    acc = await cached("a:" + key, 300, lambda: henrik.get_account(name, tag))
+    acc = await cached("a:" + key, 300, lambda: henrik.get_account(name, tag), fresh=fresh)
     region, puuid = acc["region"], acc["puuid"]
-    if fresh:
-        forget(lambda k: k.startswith(f"mt:{puuid}:"))
     async def opt(k, fn):
-        try: return await cached(k, 300, fn)
+        try: return await cached(k, 300, fn, fresh=fresh)
         except HTTPException: return None
     mmr, hist, stored = await asyncio.gather(
         opt("m:" + key, lambda: henrik.get_mmr(region, name, tag)),
         opt("h:" + key, lambda: henrik.get_mmr_history(region, name, tag)),
         opt("s:" + key, lambda: henrik.get_stored_rr(region, puuid)))
-    return {"account": acc, "mmr": mmr, "rr": rr_merge(hist, stored)}
+    # a partly failed answer must not be remembered
+    return cdn({"account": acc, "mmr": mmr, "rr": rr_merge(hist, stored)}, 120,
+               fresh or None in (mmr, hist, stored))
+
+def career_summary(d):
+    """All-time competitive totals from HenrikDev's stored matches: one request, no round-by-round data."""
+    def blank(): return dict(g=0, w=0, l=0, k=0, d=0, score=0, rounds=0, hs=0, shots=0)
+    total, acts, agents = blank(), {}, {}
+    for m in d or []:
+        try:
+            meta, st, teams = m["meta"], m["stats"], m["teams"]
+            mine = st["team"].lower()
+            us, them = teams[mine] or 0, teams["blue" if mine == "red" else "red"] or 0
+            sh = st["shots"]
+            groups = [total, acts.setdefault((meta.get("season") or {}).get("short") or "?", blank()),
+                      agents.setdefault((st.get("character") or {}).get("name") or "?", blank())]
+            for g in groups:
+                g["g"] += 1; g["w"] += us > them; g["l"] += us < them
+                g["k"] += st["kills"]; g["d"] += st["deaths"]; g["score"] += st["score"]; g["rounds"] += us + them
+                g["hs"] += sh["head"]; g["shots"] += sh["head"] + sh["body"] + sh["leg"]
+        except (KeyError, TypeError, AttributeError):
+            continue
+    def done(name, g):
+        return dict(name=name, games=g["g"], wr=100 * g["w"] / (g["w"] + g["l"]) if g["w"] + g["l"] else None,
+                    kd=g["k"] / max(1, g["d"]), acs=g["score"] / max(1, g["rounds"]),
+                    hs=100 * g["hs"] / g["shots"] if g["shots"] else None)
+    order = lambda s: tuple(int(x) for x in re.findall(r"\d+", s))
+    return dict(total=done("All", total),
+                acts=[done(k, acts[k]) for k in sorted(acts, key=order, reverse=True)],
+                agents=[done(k, v) for k, v in sorted(agents.items(), key=lambda x: -x[1]["g"])[:5]])
+
+@app.get("/api/career")
+async def career(region: str, puuid: str, fresh: bool = False):
+    if not livesync.UUID.match(puuid) or region not in livesync.REGIONS:
+        raise HTTPException(400, "Bad request")
+    val = await cached(f"career:{puuid}", 900, lambda: henrik.get_stored_matches(region, puuid), career_summary, fresh)
+    return cdn(val, 600, fresh)
 
 def board(m):
     """Full scoreboard and round timeline for one match."""
@@ -198,16 +264,18 @@ def board(m):
 
 @app.get("/api/match")
 async def match(region: str, id: str):
-    return await cached(f"match:{id}", 3600, lambda: henrik.get_match(region, id), board)
+    return cdn(await cached(f"match:{id}", 86400, lambda: henrik.get_match(region, id), board), 86400)
 
 @app.get("/api/matches")
-async def matches(region: str, name: str, tag: str, puuid: str, start: int = 0, mode: str = "all"):
+async def matches(region: str, name: str, tag: str, puuid: str, start: int = 0, mode: str = "all", fresh: bool = False):
     """One page of 10 games (all queues by default), newest first. `raw` < 10 means the history has ended."""
     raw = {}
     def post(d):
         raw["n"] = len(d or [])
         return {"matches": [x for x in (parse(m, puuid) for m in d or []) if x], "raw": raw["n"]}
-    return await cached(f"mt:{puuid}:{mode}:{start}", 600, lambda: henrik.get_matches(region, name, tag, 10, start, mode), post)
+    val = await cached(f"mt:{puuid}:{mode}:{start}", 600,
+                       lambda: henrik.get_matches(region, name, tag, 10, start, mode), post, fresh)
+    return cdn(val, 120, fresh)
 
 @app.get("/")
 async def index():
