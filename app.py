@@ -198,7 +198,7 @@ def parse(m, puuid):
                 dmg=st["damage"]["dealt"], dmgr=st["damage"]["received"],
                 hs=st["headshots"], bs=st["bodyshots"], ls=st["legshots"],
                 kast=kast, fb=fb, flaw=flaw, k3=k3, k4=k4, k5=k5, cl=cl, fd=fd, dl=dl, kl=kl, dw=dw, dtb=dtb, lt=lt, z=z,
-                nr=nr, ffa=ffa, pl=pl, np=len(m["players"]) if ffa else None, streak=streak)
+                nr=nr, ffa=ffa, pl=pl, np=len(m["players"]) if ffa else None, streak=streak, av=1)
 
 def _ms(v):
     """Normalise a unix-seconds, unix-ms or ISO date to milliseconds."""

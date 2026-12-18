@@ -331,8 +331,25 @@ body{background:var(--bg)!important}
 .vs{display:flex;align-items:center;justify-content:space-around;gap:10px;text-align:center}.vs .bdg{width:76px;height:76px}.vs small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.vs b{display:block;font-size:17px}
 .note{font-size:12px;color:var(--mute);margin:12px 0 0}
 #loadBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mute)}#loadBar[hidden]{display:none}
-#duoCard .g3{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:28px}#duoCard td,#duoCard th{white-space:normal;padding:8px 6px}#duoCard h5{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.mxs{padding:18px 28px 6px}
-#duoFun .sg{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}#duoFun .sg div{cursor:default}#duoFun .sg b{font-size:18px}
+.mxs{padding:18px 28px 6px}
+.ds{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(120deg,#ff465514,#5ec8ff10),var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:inherit;font:inherit;cursor:pointer;margin-bottom:16px;transition:border-color .15s,transform .15s}.ds[hidden]{display:none}
+.ds:hover{border-color:#ffffff33;transform:translateY(-1px)}
+.ds-ph{display:flex}.ds-ph img{width:46px;height:46px;border-radius:50%;border:2px solid var(--ac);background:var(--card2);object-fit:cover}.ds-ph img+img{margin-left:-14px}
+.ds-t{flex:1;min-width:0}.ds-t b{display:block;font-size:15px}.ds-t small{color:var(--mute)}.ds-go{color:var(--mute);font-size:13px;white-space:nowrap}
+.dc{--y:var(--ac);--d:#5ec8ff;padding-bottom:24px}
+.dc-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:34px 28px 26px;background:radial-gradient(120% 140% at 0 0,#ff465522,transparent 55%),radial-gradient(120% 140% at 100% 0,#5ec8ff1c,transparent 55%);border-bottom:1px solid var(--line)}
+.dc-p{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}.dc-p b{font-size:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dc-p small{color:var(--mute)}
+.dc-ag{width:92px;height:92px;border-radius:50%;object-fit:cover;background:var(--card2);border:3px solid var(--c);box-shadow:0 0 0 5px #ffffff08,0 12px 30px #0008;margin-bottom:8px}
+.dc-mid{text-align:center}.dc-wr{font-size:54px;font-weight:800;line-height:1;letter-spacing:-.02em}.dc-mid span{display:block;color:var(--mute);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-top:4px}.dc-mid em{display:inline-block;margin-top:8px;font-style:normal;font-size:13px;font-weight:700}
+.dc-sw{display:flex;gap:6px;justify-content:center;padding:14px 20px 0}
+.dc-q{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:20px 28px 0}.dc-q div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.dc-q b{display:block;font-size:20px}.dc-q span{font-size:12px;color:var(--mute)}
+.dc-s{padding:24px 28px 0}.dc-s h4{margin:0 0 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.dc-ab{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dc-ab>div{border:1px solid #f5c54233;background:#f5c5420c;border-radius:12px;padding:14px 16px}.dc-ab b{display:block;font-size:34px;line-height:1;color:var(--gold)}.dc-ab b em{font-style:normal;color:var(--mute);margin:0 8px;font-weight:400}.dc-ab span{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
+.dc-ev{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}.dc-ev li{display:flex;align-items:center;gap:10px;font-size:14px}.dc-ev small{margin-left:auto;color:var(--mute);white-space:nowrap}.dc-ev i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;padding:3px 7px;border-radius:6px;background:#f5c54222;color:var(--gold)}
+.pb{display:grid;grid-template-columns:56px 1fr 150px 1fr 56px;align-items:center;gap:10px;padding:7px 0;font-size:14px}.pb b{font-weight:600;color:var(--mute)}.pb b.hi{color:var(--tx)}.pb b:first-child{text-align:right}.pb>span{text-align:center;color:var(--mute);font-size:12px}.pb i{height:8px;background:var(--card2);border-radius:4px;display:flex;overflow:hidden}.pb i.l{justify-content:flex-end}.pb u{display:block;height:100%;border-radius:4px}.pb i.l u{background:var(--y)}.pb i.r u{background:var(--d)}
+.dc-kv{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.dc-kv div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.dc-kv span{color:var(--mute)}.dc-kv b{text-align:right}
+.dc .note{margin:12px 0 0}.dc .warn{color:var(--gold)}
+@media(max-width:700px){.dc-top{padding:24px 14px 20px;gap:6px}.dc-ag{width:62px;height:62px}.dc-wr{font-size:36px}.dc-q{grid-template-columns:1fr 1fr;padding:16px 14px 0}.dc-s{padding:20px 14px 0}.dc-ab{grid-template-columns:1fr}.pb{grid-template-columns:1fr 1fr}.pb>span{grid-column:1/-1;order:-1;text-align:left}.pb i{display:none}.pb b:last-child{text-align:right}.pb b:first-child{text-align:left}.dc-kv{grid-template-columns:1fr}.ds-go{display:none}}
 #career details{margin-top:12px}#career summary{cursor:pointer;color:var(--mute);font-size:13px}
 .duo-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.duo-h b{font-size:18px;margin-right:auto}
 
@@ -636,7 +653,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div class="card"><h3>Games by weekday</h3><div class="ch sm"><canvas id="c6"></canvas></div></div>
   <div class="card"><h3>Activity · last 26 weeks</h3><div class="heat" id="heat"></div></div></div></div>
  <div data-p="records" hidden><div class="g g3" id="rec"></div></div>
- <div data-p="people" hidden><div class="card" id="duoCard" hidden></div><div class="card mt" id="duoFun" hidden></div><div class="g g2 mt"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
+ <div data-p="people" hidden><button type="button" class="ds" id="duoStrip" hidden></button><div class="g g2 mt"><div class="card"><h3>Teammates <small class="mute">· your win rate together</small></h3><div id="mates"></div></div><div class="card"><h3>Encounters <small class="mute">· opponents met 2+ times, your win rate</small></h3><div id="foes"></div></div></div>
   <div class="card mt"><h3>Teamwork <small class="mute">· teammates from 2+ games</small></h3><div class="sc" id="team"></div></div>
   <div class="g g3 mt"><div class="card"><h3>Solo or stacked <small class="mute">· by your party size</small></h3><div id="party"></div></div><div class="card"><h3>Nemeses <small class="mute">· kill you more than you kill them</small></h3><div id="nemesis"></div></div><div class="card"><h3>Favourite targets <small class="mute">· you win the duel</small></h3><div id="prey"></div></div></div></div>
 <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
@@ -694,7 +711,7 @@ let ALL=[],P=null,RRM={},token=0,shown=50,tab='overview',charts={},S={mode:'comp
 
 const msg=(t,c='')=>{const e=$('#msg');e.textContent=t||'';e.className=c},prog=p=>{const i=$('#bar i');if(p===0){i.style.opacity=0;setTimeout(()=>{if(i.style.opacity==='0')i.style.width='0'},350)}else{i.style.opacity=1;i.style.width=(p*100)+'%'}};
 async function api(u,o){const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Error '+r.status));return j}
-function reset(){token++;NEXT=0;HEND=false;BUSYH=false;FRESH=false;DUO='';for(const id of ['career','loadBar','duoCard','duoFun'])$('#'+id).hidden=true,$('#'+id).innerHTML='';$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
+function reset(){token++;NEXT=0;HEND=false;BUSYH=false;FRESH=false;DUO='';for(const id of ['career','loadBar','duoStrip'])$('#'+id).hidden=true,$('#'+id).innerHTML='';$('#skMain').hidden=true;ALL=[];P=null;RRM={};shown=50;S={mode:'competitive',season:'all',agent:'all'};Object.values(charts).forEach(c=>c.destroy());charts={};
   $('#main').hidden=true;for(const id of ['hero','modes','tiles','form','groups','scout','insights','rec','hist','heat','streak','season','agentSel','modeSel'])$('#'+id).innerHTML='',delete $('#'+id).dataset.h;msg('');prog(0)}
 
 /* recent searches double as suggestions */
@@ -1223,7 +1240,7 @@ function people(ms){
     (m.ppl||[]).forEach(([id,n,t,ally,aid])=>{const o=ally?mates:foes,e=o[id]||(o[id]={n,t,g:0,w:0,l:0,q:0,ag:{},v:[0,0,0,0,0,0]});
       e.g++;if(m.win===true)e.w++;else if(m.win===false)e.l++;e.ag[aid]=(e.ag[aid]||0)+1;
       if((m.party||[]).includes(id))e.q++;(m.vs?.[id]||[]).forEach((x,i)=>e.v[i]+=x)})});
-  duoCard(games);
+  duoStrip();
   const met=o=>Object.values(o).filter(e=>e.g>=2),top=e=>Object.entries(e.ag).sort((x,y)=>y[1]-x[1])[0]?.[0];
   const prow=(e,sub,right,cls)=>`<div class="prow" data-n="${esc(e.n||'')}" data-t="${esc(e.t||'')}">${aimg(top(e))}<div><b>${esc(e.n||'?')}<span class="mute"> #${esc(e.t||'')}</span></b><small>${sub}</small></div><b class="${cls}">${right}</b></div>`;
   const none=t=>`<p class="mute">${t}</p>`;
@@ -1243,7 +1260,7 @@ function people(ms){
     .map(e=>prow(e,`${e.g} games · you ${e.v[0]}, them ${e.v[1]}`,`${e.v[0]}–${e.v[1]}`,sign>0?'lb':'lg')).join('')||none('No repeat opponent stands out yet.');
   $('#nemesis').innerHTML=duels(1);$('#prey').innerHTML=duels(-1)}
 
-/* ---- duo: the teammate you regularly queue with. If nobody qualifies there are no duo cards ---- */
+/* ---- duo: the teammate you regularly queue with. Nobody qualifies -> no duo strip. Click it for the duo card ---- */
 const DAY=864e5;
 function findDuos(){
   const base=ALL.filter(m=>!m.nr&&m.psize&&m.t);if(base.length<10)return[];
@@ -1254,54 +1271,65 @@ function findDuos(){
   /* a duo: partied with you in 5+ games, in at least 1 of 10 of your games, and seen within 45 days of your newest game */
   return Object.keys(cnt).filter(id=>cnt[id]>=5&&cnt[id]/base.length>=.1&&newest-last[id]<=45*DAY)
     .sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).map(id=>({id,games:cnt[id],...who[id]}))}
-function duoCard(games){
-  const A=$('#duoCard'),B=$('#duoFun'),duos=findDuos();
-  A.hidden=B.hidden=!duos.length;if(!duos.length){A.innerHTML=B.innerHTML='';return}
-  const d=duos.find(x=>x.id===DUO)||duos[0],id=d.id;DUO=id;
-  const inP=m=>(m.party||[]).includes(id),name=esc(d.n||'?'),agName=m=>AG[(m.ppl||[]).find(p=>p[0]===id)?.[4]]?.name;
-  const res=g=>{const w=g.filter(m=>m.win===true).length,l=g.filter(m=>m.win===false).length;return{w,l,wr:w+l?100*w/(w+l):NaN}};
-  const pc=v=>isFinite(v)?f(v)+'%':'–',line=(l,v)=>`<div class="irow"><span>${l}</span><i style="visibility:hidden"></i><b>${v}</b></div>`;
-  const head=`<div class="duo-h"><b><span class="rc" data-n="${esc(d.n||'')}" data-t="${esc(d.t||'')}" style="cursor:pointer">${name} <span class="mute">#${esc(d.t||'')}</span></span></b>${duos.length>1?duos.map(x=>`<button type="button" class="chip${x.id===id?' on':''}" data-duo="${esc(x.id)}">${esc(x.n||'?')}</button>`).join(''):''}</div>`;
-
-  /* card 1: are you better together? (follows the filters) */
-  const tg=games.filter(inP),wo=games.filter(m=>m.psize&&!inP(m));
-  if(!tg.length)A.innerHTML=`<h3>Your duo <small class="mute">· compatibility</small></h3>${head}<p class="mute">No games with ${name} in this filter.</p>`;
-  else{
-    const a=res(tg),b=res(wo),you=agg(tg),without=agg(wo),delta=a.wr-b.wr;
-    const th=tg.reduce((s,m)=>{const x=m.pm?.[id];if(x){s.k+=x[0];s.d+=x[1];s.a+=x[2];s.sc+=x[3];s.r+=m.rounds;s.g++;s.my+=m.d}return s},{k:0,d:0,a:0,sc:0,r:0,g:0,my:0});
-    const sum=k=>tg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0),hi=[0,0];
-    tg.forEach(m=>{const x=m.pm?.[id];if(!x)return;const y=m.score/m.rounds,z=x[3]/m.rounds;if(y>z)hi[0]++;else if(z>y)hi[1]++});
-    const grpBy=key=>{const o={};tg.forEach(m=>{const k=key(m);if(k)(o[k]||(o[k]=[])).push(m)});return Object.entries(o).map(([k,g])=>({k,n:g.length,wr:res(g).wr})).filter(x=>x.n>=3&&isFinite(x.wr)).sort((x,y)=>y.wr-x.wr||y.n-x.n)};
-    const maps=grpBy(m=>m.map),pairs=grpBy(m=>{const x=agName(m);return x&&m.agent?`${m.agent} + ${x}`:''});
-    const tag=x=>x?`${esc(x.k)} · ${pc(x.wr)} of ${x.n}`:'–',row=(l,x,y)=>`<tr><td class="mute">${l}</td><td>${x}</td><td>${y}</td></tr>`;
-    A.innerHTML=`<h3>Your duo <small class="mute">· compatibility, in the current filter</small></h3>${head}
-     <div class="g g3"><div><h5>Better together?</h5>${line('Win rate together',`${pc(a.wr)} · ${a.w}W ${a.l}L`)+line('Win rate without them',`${pc(b.wr)} · ${wo.length} games`)+line('Difference',isFinite(delta)?`<span class="${delta>=0?'up':'dn'}">${delta>0?'+':''}${f(delta)} pts</span>`:'–')+line('Your K/D with / without',`${f(you.kd,2)} / ${wo.length?f(without.kd,2):'–'}`)+line('Your ACS with / without',`${f(you.acs)} / ${wo.length?f(without.acs):'–'}`)}</div>
-      <div><h5>You and ${name}</h5><table><tr><th></th><th>You</th><th>${name}</th></tr>${row('K/D',f(you.kd,2),th.d?f(th.k/th.d,2):'–')+row('ACS',f(you.acs),th.r?f(th.sc/th.r):'–')+row('Kills',you.k,th.k)+row('Higher ACS in',hi[0]+' games',hi[1]+' games')+row('Assists for the other',sum(3),sum(2))+row('Trades for the other',sum(5),sum(4))}</table></div>
-      <div><h5>Where it works</h5>${line('They traded your deaths',th.my?pc(100*sum(4)/th.my):'–')+line('You traded theirs',th.d?pc(100*sum(5)/th.d):'–')+line('Best map',tag(maps[0]))+line('Toughest map',maps.length>1?tag(maps[maps.length-1]):'–')+line('Best agent pair',tag(pairs[0]))}</div></div>
-     ${tg.length<15||wo.length<15?`<p class="note">With under 15 games on either side, treat the gaps as a hint, not a verdict.</p>`:''}`}
-
-  /* card 2: little things about the two of you (ignores the filters, uses every loaded game together) */
-  const dg=ALL.filter(m=>!m.nr&&inP(m)).sort((x,y)=>dt(x)-dt(y));
+const topOf=a=>{const o={};a.filter(Boolean).forEach(x=>o[x]=(o[x]||0)+1);return Object.entries(o).sort((x,y)=>y[1]-x[1])[0]};
+const duoRes=g=>{const w=g.filter(m=>m.win===true).length,l=g.filter(m=>m.win===false).length;return{w,l,wr:w+l?100*w/(w+l):NaN}};
+const duoImg=(id,cls='')=>id?`<img${cls?` class="${cls}"`:''} src="https://media.valorant-api.com/agents/${esc(id)}/displayicon.png" alt="" style="--c:${agColor(id)};border-color:${agColor(id)}" onerror="this.style.visibility='hidden'">`:`<img${cls?` class="${cls}"`:''} alt="" style="visibility:hidden">`;
+function duoStats(id){
+  const inP=m=>(m.party||[]).includes(id),base=ALL.filter(m=>!m.nr&&m.psize&&m.t);
+  const tg=base.filter(inP).sort((x,y)=>dt(x)-dt(y)),wo=base.filter(m=>!inP(m));
+  const vs=k=>tg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0);
+  return{tg,wo,vs,aces:[tg.reduce((s,m)=>s+(m.k5||0),0),vs(6)],stolen:[vs(7),vs(8)],stale:tg.some(m=>!m.av),
+    aid:[topOf(tg.map(m=>m.aid))?.[0],topOf(tg.map(m=>(m.ppl||[]).find(p=>p[0]===id)?.[4]))?.[0]]}}
+function duoStrip(){
+  const el=$('#duoStrip'),duos=findDuos();el.hidden=!duos.length;if(!duos.length){el.innerHTML='';return}
+  const d=duos[0],s=duoStats(d.id),r=duoRes(s.tg),n=s.aces[0]+s.aces[1],st=s.stolen[0]+s.stolen[1];el.dataset.id=d.id;
+  el.innerHTML=`<span class="ds-ph">${duoImg(s.aid[0])}${duoImg(s.aid[1])}</span><span class="ds-t"><b>You &amp; ${esc(d.n||'?')}</b><small>${s.tg.length} games together · ${isFinite(r.wr)?f(r.wr)+'% win rate':'no results yet'} · ${n} ace${n===1?'':'s'} · ${st} stolen</small></span><span class="ds-go">Open duo card →</span>`}
+function openDuo(id){
+  const duos=findDuos(),d=duos.find(x=>x.id===id)||duos[0];if(!d)return;
+  $('#modal').hidden=false;document.body.style.overflow='hidden';$('#mbody').innerHTML=duoHTML(d,duos);$('#modal').scrollTop=0}
+function duoHTML(d,duos){
+  const id=d.id,s=duoStats(id),{tg,wo}=s,name=esc(d.n||'?'),mine=esc(P.account.name||'You'),pc=v=>isFinite(v)?f(v)+'%':'–';
+  const a=duoRes(tg),b=duoRes(wo),delta=a.wr-b.wr,you=agg(tg),wout=agg(wo);
+  const th=tg.reduce((x,m)=>{const p=m.pm?.[id];if(p){x.k+=p[0];x.d+=p[1];x.sc+=p[3];x.r+=m.rounds;x.g++;x.my+=m.d}return x},{k:0,d:0,sc:0,r:0,g:0,my:0});
+  const hi=[0,0];tg.forEach(m=>{const p=m.pm?.[id];if(!p)return;const y=m.score/m.rounds,z=p[3]/m.rounds;if(y>z)hi[0]++;else if(z>y)hi[1]++});
+  const grp=key=>{const o={};tg.forEach(m=>{const k=key(m);if(k)(o[k]||(o[k]=[])).push(m)});return Object.entries(o).map(([k,g])=>({k,n:g.length,wr:duoRes(g).wr})).filter(x=>x.n>=3&&isFinite(x.wr)).sort((x,y)=>y.wr-x.wr||y.n-x.n)};
+  const pairOf=m=>{const x=AG[(m.ppl||[]).find(p=>p[0]===id)?.[4]]?.name;return x&&m.agent?`${m.agent} + ${x}`:''};
+  const maps=grp(m=>m.map),pairs=grp(pairOf),tagx=x=>x?`${esc(x.k)} · ${pc(x.wr)} of ${x.n}`:'–';
   const days=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'],part=h=>h<5||h>=22?'late night':h<12?'morning':h<17?'afternoon':'evening';
-  const top=a=>{const o={};a.forEach(x=>o[x]=(o[x]||0)+1);return Object.entries(o).sort((x,y)=>y[1]-x[1])[0]};
-  const wd=top(dg.map(m=>days[dt(m).getDay()])),pt=top(dg.map(m=>part(dt(m).getHours())));
-  let s0=0,bestS={n:0,from:0,to:0};
-  dg.forEach((m,i)=>{if(i&&+dt(m)-+dt(dg[i-1])>(dg[i-1].len||0)+45*60e3)s0=i;const n=i-s0+1;if(n>bestS.n)bestS={n,from:s0,to:i}});
-  const sFrom=dg[bestS.from],sTo=dg[bestS.to],span=sFrom&&sTo?+dt(sTo)+(sTo.len||0)-+dt(sFrom):0;
-  const pr=top(dg.map(m=>{const x=agName(m);return x&&m.agent?`${m.agent} + ${x}`:''}).filter(Boolean));
-  const win=dg.filter(m=>m.win===true&&m.rw!=null).sort((x,y)=>(y.rw-y.rl)-(x.rw-x.rl))[0];
-  let run=0,streak=0;dg.forEach(m=>{run=m.win===true?run+1:0;streak=Math.max(streak,run)});
-  const vsum=k=>dg.reduce((s,m)=>s+(m.vs?.[id]?.[k]||0),0),ace=[dg.reduce((s,m)=>s+(m.k5||0),0),vsum(6),vsum(7),vsum(8)];
-  const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
-  B.innerHTML=`<h3>You and ${name} <small class="mute">· every game together that is loaded</small></h3><div class="sg">${
-    tile(dg.length,'games together')+tile(hrs(dg.reduce((s,m)=>s+(m.len||0),0)),'in lobbies together')+tile(dstr(dg[0]),'earliest game together we can see')+tile(dstr(dg[dg.length-1]),'latest game together')
-    +tile(wd&&pt?`${wd[0]} · ${pt[0]}`:'–','when you usually queue (your time)')
-    +tile(bestS.n>1?`${bestS.n} games`:'–',bestS.n>1?`longest session in a row · ${hrs(span)} · ${dstr(sFrom)}`:'longest session in a row')
-    +tile(pr?esc(pr[0]):'–',pr?`most common agent pair · ${pr[1]} games`:'most common agent pair')
-    +tile(win?`${win.rw}–${win.rl}`:'–',win?`biggest win together · ${esc(win.map||'')}`:'biggest win together')
-    +tile(`${ace[0]} – ${ace[1]}`,`aces · you – ${name}`)+tile(`${ace[2]} – ${ace[3]}`,`aces stolen · you took – ${name} took`)
-    +tile(streak,'longest win streak together')}</div><p class="note">An ace is five kills by one player in a round. A stolen ace is when one of you had four of the five kills and the other took the last one.</p>`}
-$('#duoCard').onclick=e=>{const b=e.target.closest('[data-duo]');if(b){DUO=b.dataset.duo;renderActive()}};
+  const wd=topOf(tg.map(m=>days[dt(m).getDay()])),pt=topOf(tg.map(m=>part(dt(m).getHours()))),pr=topOf(tg.map(pairOf));
+  let s0=0,bs={n:0,from:0,to:0},run=0,streak=0;
+  tg.forEach((m,i)=>{if(i&&+dt(m)-+dt(tg[i-1])>(tg[i-1].len||0)+45*60e3)s0=i;const n=i-s0+1;if(n>bs.n)bs={n,from:s0,to:i};run=m.win===true?run+1:0;streak=Math.max(streak,run)});
+  const span=tg.length?+dt(tg[bs.to])+(tg[bs.to].len||0)-+dt(tg[bs.from]):0;
+  const win=tg.filter(m=>m.win===true&&m.rw!=null).sort((x,y)=>(y.rw-y.rl)-(x.rw-x.rl))[0];
+  const sum=s.vs,kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const pb=(l,x,y,fx=v=>f(v))=>{const m=Math.max(x||0,y||0)||1;return`<div class="pb"><b class="${x>=y?'hi':''}">${isFinite(x)?fx(x):'–'}</b><i class="l"><u style="width:${100*(x||0)/m}%"></u></i><span>${l}</span><i class="r"><u style="width:${100*(y||0)/m}%"></u></i><b class="${y>=x?'hi':''}">${isFinite(y)?fx(y):'–'}</b></div>`};
+  const ev=[];tg.forEach(m=>{const v=m.vs?.[id]||[],w=`${esc(m.map||'')} · ${dstr(m)}`,x=n=>n>1?' ×'+n:'';
+    if(m.k5>0)ev.push([m,'ace',`You aced${x(m.k5)}`,w]);if(v[6]>0)ev.push([m,'ace',`${name} aced${x(v[6])}`,w]);
+    if(v[7]>0)ev.push([m,'stolen',`You stole an ace from ${name}${x(v[7])}`,w]);if(v[8]>0)ev.push([m,'stolen',`${name} stole an ace from you${x(v[8])}`,w])});
+  ev.sort((x,y)=>dt(y[0])-dt(x[0]));
+  const none=s.aces[0]+s.aces[1]+s.stolen[0]+s.stolen[1]===0;
+  return `<div class="dc"><div class="dc-top">
+    <div class="dc-p">${duoImg(s.aid[0],'dc-ag')}<b>${mine}</b><small>#${esc(P.account.tag||'')}</small></div>
+    <div class="dc-mid"><div class="dc-wr">${pc(a.wr)}</div><span>win rate together</span>${isFinite(delta)?`<em class="${delta>=0?'up':'dn'}">${delta>0?'+':''}${f(delta)} pts vs. without them</em>`:''}</div>
+    <div class="dc-p">${duoImg(s.aid[1],'dc-ag')}<b>${name}</b><small>#${esc(d.t||'')}</small></div></div>
+   ${duos.length>1?`<div class="dc-sw">${duos.map(x=>`<button type="button" class="chip${x.id===id?' on':''}" data-duo="${esc(x.id)}">${esc(x.n||'?')}</button>`).join('')}</div>`:''}
+   <div class="dc-q"><div><b>${tg.length}</b><span>games together</span></div><div><b>${hrs(tg.reduce((x,m)=>x+(m.len||0),0))}</b><span>in lobbies together</span></div><div><b>${tg.length?dstr(tg[0]):'–'}</b><span>earliest game we can see</span></div><div><b>${streak}</b><span>longest win streak</span></div></div>
+   <div class="dc-s"><h4>Aces</h4><div class="dc-ab"><div><b>${s.aces[0]}<em>–</em>${s.aces[1]}</b><span>aces · you – ${name}</span></div><div><b>${s.stolen[0]}<em>–</em>${s.stolen[1]}</b><span>aces stolen · you took – ${name} took</span></div></div>
+    ${ev.length?`<ul class="dc-ev">${ev.slice(0,6).map(e=>`<li><i>${e[1]==='ace'?'ACE':'STOLEN'}</i><span>${e[2]}</span><small>${e[3]}</small></li>`).join('')}</ul>`:none?'<p class="note">No aces together in these games yet.</p>':''}
+    <p class="note">An ace is five kills by one player in a round. A stolen ace is when one of you had four of the five kills and the other took the last one.</p>
+    ${s.stale?'<p class="note warn">Some of these games were loaded before aces were counted. Press the refresh button at the top of the page to recount them.</p>':''}</div>
+   <div class="dc-s"><h4>How you play together</h4>
+    ${pb('K/D',you.kd,th.d?th.k/th.d:NaN,v=>f(v,2))+pb('ACS',you.acs,th.r?th.sc/th.r:NaN)+pb('Kills per game',tg.length?you.k/tg.length:NaN,th.g?th.k/th.g:NaN,v=>f(v,1))+pb('Higher ACS in (games)',hi[0],hi[1],v=>v)+pb('Assists on the other',sum(3),sum(2),v=>v)+pb('Trades for the other',sum(5),sum(4),v=>v)}
+    <p class="note">${isFinite(delta)?`You win ${pc(a.wr)} of ${a.w+a.l} games with ${name} and ${pc(b.wr)} of ${b.w+b.l} without them.`:'Not enough results to compare yet.'}${tg.length<15||wo.length<15?' With under 15 games on either side, treat the gap as a hint, not a verdict.':''} Your own K/D with them is ${f(you.kd,2)} (${wo.length?f(wout.kd,2):'–'} without), your ACS ${f(you.acs)} (${wo.length?f(wout.acs):'–'}).</p></div>
+   <div class="dc-s"><h4>Little things</h4><div class="dc-kv">${
+     kv('When you usually queue',wd&&pt?`${wd[0]} · ${pt[0]}`:'–')+kv('Longest session in a row',bs.n>1?`${bs.n} games · ${hrs(span)}`:'–')
+     +kv('Biggest win together',win?`${win.rw}–${win.rl} · ${esc(win.map||'')}`:'–')+kv('Most common agent pair',pr?`${esc(pr[0])} · ${pr[1]} games`:'–')
+     +kv('Best map together',tagx(maps[0]))+kv('Toughest map',maps.length>1?tagx(maps[maps.length-1]):'–')
+     +kv('Best agent pair',tagx(pairs[0]))+kv('Latest game together',tg.length?dstr(tg[tg.length-1]):'–')
+     +kv('They traded your deaths',th.my?pc(100*sum(4)/th.my):'–')+kv('You traded theirs',th.d?pc(100*sum(5)/th.d):'–')}</div>
+    <p class="note">Based on the ${tg.length} games together that are loaded (competitive, unrated and other round-based modes). The filters above the page do not change this card.</p></div></div>`}
+$('#duoStrip').onclick=()=>openDuo($('#duoStrip').dataset.id);
+$('#mbody').addEventListener('click',e=>{const b=e.target.closest('[data-duo]');if(b)openDuo(b.dataset.duo)});
 
 /* ---- total playtime (every mode, ignores filters) ---- */
 const long=ms=>`${Math.floor(ms/36e5)} h ${Math.floor(ms%36e5/6e4)} min`;
