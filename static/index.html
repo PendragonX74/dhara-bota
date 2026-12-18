@@ -1282,8 +1282,8 @@ function duoStats(id){
     aid:[topOf(tg.map(m=>m.aid))?.[0],topOf(tg.map(m=>(m.ppl||[]).find(p=>p[0]===id)?.[4]))?.[0]]}}
 function duoStrip(){
   const el=$('#duoStrip'),duos=findDuos();el.hidden=!duos.length;if(!duos.length){el.innerHTML='';return}
-  const d=duos[0],s=duoStats(d.id),r=duoRes(s.tg),n=s.aces[0]+s.aces[1],st=s.stolen[0]+s.stolen[1];el.dataset.id=d.id;
-  el.innerHTML=`<span class="ds-ph">${duoImg(s.aid[0])}${duoImg(s.aid[1])}</span><span class="ds-t"><b>You &amp; ${esc(d.n||'?')}</b><small>${s.tg.length} games together · ${isFinite(r.wr)?f(r.wr)+'% win rate':'no results yet'} · ${n} ace${n===1?'':'s'} · ${st} stolen</small></span><span class="ds-go">Open duo card →</span>`}
+  const d=duos[0],s=duoStats(d.id),r=duoRes(s.tg);el.dataset.id=d.id;
+  el.innerHTML=`<span class="ds-ph">${duoImg(s.aid[0])}${duoImg(s.aid[1])}</span><span class="ds-t"><b>You &amp; ${esc(d.n||'?')}</b><small>${s.tg.length} games together · ${isFinite(r.wr)?f(r.wr)+'% win rate':'no results yet'}</small></span><span class="ds-go">Open duo card →</span>`}
 function openDuo(id){
   const duos=findDuos(),d=duos.find(x=>x.id===id)||duos[0];if(!d)return;
   $('#modal').hidden=false;document.body.style.overflow='hidden';$('#mbody').innerHTML=duoHTML(d,duos);$('#modal').scrollTop=0}
@@ -1303,21 +1303,12 @@ function duoHTML(d,duos){
   const win=tg.filter(m=>m.win===true&&m.rw!=null).sort((x,y)=>(y.rw-y.rl)-(x.rw-x.rl))[0];
   const sum=s.vs,kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
   const pb=(l,x,y,fx=v=>f(v))=>{const m=Math.max(x||0,y||0)||1;return`<div class="pb"><b class="${x>=y?'hi':''}">${isFinite(x)?fx(x):'–'}</b><i class="l"><u style="width:${100*(x||0)/m}%"></u></i><span>${l}</span><i class="r"><u style="width:${100*(y||0)/m}%"></u></i><b class="${y>=x?'hi':''}">${isFinite(y)?fx(y):'–'}</b></div>`};
-  const ev=[];tg.forEach(m=>{const v=m.vs?.[id]||[],w=`${esc(m.map||'')} · ${dstr(m)}`,x=n=>n>1?' ×'+n:'';
-    if(m.k5>0)ev.push([m,'ace',`You aced${x(m.k5)}`,w]);if(v[6]>0)ev.push([m,'ace',`${name} aced${x(v[6])}`,w]);
-    if(v[7]>0)ev.push([m,'stolen',`You stole an ace from ${name}${x(v[7])}`,w]);if(v[8]>0)ev.push([m,'stolen',`${name} stole an ace from you${x(v[8])}`,w])});
-  ev.sort((x,y)=>dt(y[0])-dt(x[0]));
-  const none=s.aces[0]+s.aces[1]+s.stolen[0]+s.stolen[1]===0;
   return `<div class="dc"><div class="dc-top">
     <div class="dc-p">${duoImg(s.aid[0],'dc-ag')}<b>${mine}</b><small>#${esc(P.account.tag||'')}</small></div>
     <div class="dc-mid"><div class="dc-wr">${pc(a.wr)}</div><span>win rate together</span>${isFinite(delta)?`<em class="${delta>=0?'up':'dn'}">${delta>0?'+':''}${f(delta)} pts vs. without them</em>`:''}</div>
     <div class="dc-p">${duoImg(s.aid[1],'dc-ag')}<b>${name}</b><small>#${esc(d.t||'')}</small></div></div>
    ${duos.length>1?`<div class="dc-sw">${duos.map(x=>`<button type="button" class="chip${x.id===id?' on':''}" data-duo="${esc(x.id)}">${esc(x.n||'?')}</button>`).join('')}</div>`:''}
    <div class="dc-q"><div><b>${tg.length}</b><span>games together</span></div><div><b>${hrs(tg.reduce((x,m)=>x+(m.len||0),0))}</b><span>in lobbies together</span></div><div><b>${tg.length?dstr(tg[0]):'–'}</b><span>earliest game we can see</span></div><div><b>${streak}</b><span>longest win streak</span></div></div>
-   <div class="dc-s"><h4>Aces</h4><div class="dc-ab"><div><b>${s.aces[0]}<em>–</em>${s.aces[1]}</b><span>aces · you – ${name}</span></div><div><b>${s.stolen[0]}<em>–</em>${s.stolen[1]}</b><span>aces stolen · you took – ${name} took</span></div></div>
-    ${ev.length?`<ul class="dc-ev">${ev.slice(0,6).map(e=>`<li><i>${e[1]==='ace'?'ACE':'STOLEN'}</i><span>${e[2]}</span><small>${e[3]}</small></li>`).join('')}</ul>`:none?'<p class="note">No aces together in these games yet.</p>':''}
-    <p class="note">An ace is five kills by one player in a round. A stolen ace is when one of you had four of the five kills and the other took the last one.</p>
-    ${s.stale?'<p class="note warn">Some of these games were loaded before aces were counted. Press the refresh button at the top of the page to recount them.</p>':''}</div>
    <div class="dc-s"><h4>How you play together</h4>
     ${pb('K/D',you.kd,th.d?th.k/th.d:NaN,v=>f(v,2))+pb('ACS',you.acs,th.r?th.sc/th.r:NaN)+pb('Kills per game',tg.length?you.k/tg.length:NaN,th.g?th.k/th.g:NaN,v=>f(v,1))+pb('Higher ACS in (games)',hi[0],hi[1],v=>v)+pb('Assists on the other',sum(3),sum(2),v=>v)+pb('Trades for the other',sum(5),sum(4),v=>v)}
     <p class="note">${isFinite(delta)?`You win ${pc(a.wr)} of ${a.w+a.l} games with ${name} and ${pc(b.wr)} of ${b.w+b.l} without them.`:'Not enough results to compare yet.'}${tg.length<15||wo.length<15?' With under 15 games on either side, treat the gap as a hint, not a verdict.':''} Your own K/D with them is ${f(you.kd,2)} (${wo.length?f(wout.kd,2):'–'} without), your ACS ${f(you.acs)} (${wo.length?f(wout.acs):'–'}).</p></div>
@@ -1326,8 +1317,9 @@ function duoHTML(d,duos){
      +kv('Biggest win together',win?`${win.rw}–${win.rl} · ${esc(win.map||'')}`:'–')+kv('Most common agent pair',pr?`${esc(pr[0])} · ${pr[1]} games`:'–')
      +kv('Best map together',tagx(maps[0]))+kv('Toughest map',maps.length>1?tagx(maps[maps.length-1]):'–')
      +kv('Best agent pair',tagx(pairs[0]))+kv('Latest game together',tg.length?dstr(tg[tg.length-1]):'–')
+     +kv('Aces (you – them)',s.aces[0]+' – '+s.aces[1])+kv('Aces stolen (you – them)',s.stolen[0]+' – '+s.stolen[1])
      +kv('They traded your deaths',th.my?pc(100*sum(4)/th.my):'–')+kv('You traded theirs',th.d?pc(100*sum(5)/th.d):'–')}</div>
-    <p class="note">Based on the ${tg.length} games together that are loaded (competitive, unrated and other round-based modes). The filters above the page do not change this card.</p></div></div>`}
+    <p class="note">Based on the ${tg.length} games together that are loaded (competitive, unrated and other round-based modes). The filters above the page do not change this card.${s.stale?' Some of these games were loaded before aces were counted, so refresh to recount them.':''}</p></div></div>`}
 $('#duoStrip').onclick=()=>openDuo($('#duoStrip').dataset.id);
 $('#mbody').addEventListener('click',e=>{const b=e.target.closest('[data-duo]');if(b)openDuo(b.dataset.duo)});
 
