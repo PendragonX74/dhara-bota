@@ -1264,12 +1264,13 @@ function people(ms){
 const DAY=864e5;
 function findDuos(){
   const base=ALL.filter(m=>!m.nr&&m.psize&&m.t);if(base.length<10)return[];
-  const cnt={},last={},who={};let newest=0;
-  base.forEach(m=>{const t=+dt(m);newest=Math.max(newest,t);
-    (m.party||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1;last[id]=Math.max(last[id]||0,t)});
+  const cnt={},last={},first={},who={},times=[];let newest=0;
+  base.forEach(m=>{const t=+dt(m);newest=Math.max(newest,t);times.push(t);
+    (m.party||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1;last[id]=Math.max(last[id]||0,t);first[id]=Math.min(first[id]||t,t)});
     (m.ppl||[]).forEach(([id,n,tg])=>{if(!who[id])who[id]={n,t:tg}})});
-  /* a duo: partied with you in 5+ games, in at least 1 of 10 of your games, and seen within 45 days of your newest game */
-  return Object.keys(cnt).filter(id=>cnt[id]>=5&&cnt[id]/base.length>=.1&&newest-last[id]<=45*DAY)
+  /* a duo: partied with you in 5+ games, in at least 1 of 5 of your games SINCE the first one together (so loading older history never drops them), and seen within 45 days of your newest game */
+  const since=id=>times.filter(t=>t>=first[id]).length;
+  return Object.keys(cnt).filter(id=>cnt[id]>=5&&cnt[id]/since(id)>=.2&&newest-last[id]<=45*DAY)
     .sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).map(id=>({id,games:cnt[id],...who[id]}))}
 const topOf=a=>{const o={};a.filter(Boolean).forEach(x=>o[x]=(o[x]||0)+1);return Object.entries(o).sort((x,y)=>y[1]-x[1])[0]};
 const duoRes=g=>{const w=g.filter(m=>m.win===true).length,l=g.filter(m=>m.win===false).length;return{w,l,wr:w+l?100*w/(w+l):NaN}};
