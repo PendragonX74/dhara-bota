@@ -297,28 +297,64 @@ def board(m):
     if ((m["metadata"].get("queue") or {}).get("id")) == "deathmatch":
         return ffa_board(m)
     md, rounds = m["metadata"], m.get("rounds") or []
-    n, fb, byr = len(rounds) or 1, {}, {}
+    n, fb, fdth, byr = len(rounds) or 1, {}, {}, {}
     for k in m.get("kills", []): byr.setdefault(k["round"], []).append(k)
     for ks in byr.values():
-        f = min(ks, key=lambda k: k["time_in_round_in_ms"])["killer"]["puuid"]; fb[f] = fb.get(f, 0) + 1
+        ks.sort(key=lambda k: k["time_in_round_in_ms"])
+        fb[ks[0]["killer"]["puuid"]] = fb.get(ks[0]["killer"]["puuid"], 0) + 1
+        fdth[ks[0]["victim"]["puuid"]] = fdth.get(ks[0]["victim"]["puuid"], 0) + 1
+    team_of = {p["puuid"]: p["team_id"] for p in m["players"]}
+    # per player: rounds with a kill/assist/survival/trade, rounds with 3+ kills, plants and defuses
+    kast, multi, plants, defuses = {}, {}, {}, {}
+    for r in rounds:
+        ks = byr.get(r.get("id"), [])
+        for puuid in team_of:
+            killed = sum(1 for k in ks if k["killer"]["puuid"] == puuid)
+            if killed >= 3: multi[puuid] = multi.get(puuid, 0) + 1
+            dead = next((k for k in ks if k["victim"]["puuid"] == puuid), None)
+            ok = killed > 0 or dead is None or any(puuid in [(a.get("puuid") if isinstance(a, dict) else a) for a in (k.get("assistants") or [])] for k in ks)
+            if not ok and dead:   # traded: a teammate killed my killer within 5 seconds
+                ok = any(k["victim"]["puuid"] == dead["killer"]["puuid"] and team_of.get(k["killer"]["puuid"]) == team_of[puuid]
+                         and 0 <= k["time_in_round_in_ms"] - dead["time_in_round_in_ms"] <= 5000 for k in ks)
+            if ok: kast[puuid] = kast.get(puuid, 0) + 1
+        for key, store in (("plant", plants), ("defuse", defuses)):
+            who = ((r.get(key) or {}).get("player") or {}).get("puuid")
+            if who: store[who] = store.get(who, 0) + 1
     ps = []
     for p in m["players"]:
         s = p["stats"]; sh = s["headshots"] + s["bodyshots"] + s["legshots"]
         card = (p.get("customization") or {}).get("card"); card = card.get("id") if isinstance(card, dict) else card
+        eco = ((p.get("economy") or {}).get("spent") or {}).get("average")
         ps.append(dict(puuid=p["puuid"], name=p["name"], tag=p["tag"], team=p["team_id"], agent=(p.get("agent") or {}).get("name"),
             aid=(p.get("agent") or {}).get("id"), tid=(p.get("tier") or {}).get("id"), card=card, lvl=p.get("account_level"),
             k=s["kills"], d=s["deaths"], a=s["assists"], acs=s["score"] / n, adr=s["damage"]["dealt"] / n,
-            hs=100 * s["headshots"] / sh if sh else 0, fb=fb.get(p["puuid"], 0)))
+            dd=(s["damage"]["dealt"] - s["damage"].get("received", 0)) / n,
+            hs=100 * s["headshots"] / sh if sh else 0, fb=fb.get(p["puuid"], 0), fd=fdth.get(p["puuid"], 0),
+            kast=100 * kast.get(p["puuid"], 0) / n, mk=multi.get(p["puuid"], 0),
+            hit=[s["headshots"], s["bodyshots"], s["legshots"]], eco=eco,
+            sp=plants.get(p["puuid"], 0), df=defuses.get(p["puuid"], 0)))
+    def buy(r):
+        tot, cnt = {}, {}
+        for x in r.get("stats") or []:
+            who = (x.get("player") or {}).get("puuid"); lv = (x.get("economy") or {}).get("loadout_value")
+            if who in team_of and lv is not None:
+                t = team_of[who]; tot[t] = tot.get(t, 0) + lv; cnt[t] = cnt.get(t, 0) + 1
+        return {t: tot[t] / cnt[t] for t in tot}
+    def spike(r, key):
+        x = r.get(key)
+        if not x: return None
+        return [x.get("site"), x.get("round_time_in_ms"), (x.get("player") or {}).get("puuid")]
     return dict(id=md["match_id"], t=md.get("started_at"), len=md.get("game_length_in_ms"), map=(md.get("map") or {}).get("name"),
         mode=(md.get("queue") or {}).get("id"), players=ps,
         teams=[dict(id=t["team_id"], won=t.get("won"), rw=t["rounds"]["won"], rl=t["rounds"]["lost"]) for t in m["teams"]],
-        rounds=[dict(w=r.get("winning_team"), r=r.get("result"),
-            ks=[[k["killer"]["puuid"], k["victim"]["puuid"], k["time_in_round_in_ms"], (k.get("weapon") or {}).get("name") or "Ability"]
-                for k in sorted(byr.get(r.get("id"), []), key=lambda k: k["time_in_round_in_ms"])]) for r in rounds])
+        rounds=[dict(w=r.get("winning_team"), r=r.get("result"), ec=buy(r), pl=spike(r, "plant"), df=spike(r, "defuse"),
+            ks=[[k["killer"]["puuid"], k["victim"]["puuid"], k["time_in_round_in_ms"], (k.get("weapon") or {}).get("name") or "Ability",
+                 [(a.get("puuid") if isinstance(a, dict) else a) for a in (k.get("assistants") or [])]]
+                for k in byr.get(r.get("id"), [])]) for r in rounds], v=3)
 
 @app.get("/api/match")
 async def match(region: str, id: str):
-    return cdn(await cached(f"match2:{id}", 86400, lambda: henrik.get_match(region, id), board), 86400)
+    return cdn(await cached(f"match3:{id}", 86400, lambda: henrik.get_match(region, id), board), 86400)
 
 @app.get("/api/matches")
 async def matches(region: str, name: str, tag: str, puuid: str, start: int = 0, mode: str = "all", fresh: bool = False):
