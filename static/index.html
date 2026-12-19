@@ -331,6 +331,12 @@ body{background:var(--bg)!important}
 .vs{display:flex;align-items:center;justify-content:space-around;gap:10px;text-align:center}.vs .bdg{width:76px;height:76px}.vs small{display:block;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.vs b{display:block;font-size:17px}
 .note{font-size:12px;color:var(--mute);margin:12px 0 0}
 #loadBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mute)}#loadBar[hidden]{display:none}
+.todp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}.todp>div{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:12px 14px;background:#ffffff05}.todp small{display:block;color:var(--mute);font-size:12px}.todp b{display:block;font-size:24px;margin:2px 0}.todp span{display:block;font-size:12px;color:var(--mute)}.todp em{display:block;font-style:normal;font-size:12px;margin-top:6px;color:var(--mute)}
+.bodyc{display:flex;gap:22px;align-items:center}.fig{width:130px;flex:none;filter:drop-shadow(0 6px 18px #0008)}.bodyr{flex:1;display:grid;gap:14px}.bodyr b{font-size:26px;color:var(--c)}.bodyr span{margin-left:8px;color:var(--mute);font-size:13px}.bodyr i{display:block;height:5px;border-radius:5px;background:#ffffff14;margin-top:4px}.bodyr u{display:block;height:100%;border-radius:5px;background:var(--c)}.bodyr small{color:var(--mute);font-size:12px}
+.ladder{position:relative;margin:34px 6px 48px;padding:0}.lbands{display:flex;height:16px;border-radius:8px;overflow:hidden;opacity:.55}.lbands i{position:relative;display:block}.lbl{display:flex;margin-top:5px}.lbl span{text-align:center;font-size:10px;font-weight:600;color:var(--mute);overflow:hidden}.lrange{position:absolute;top:-3px;height:22px;border-radius:7px;background:#ffffff26;border:1px solid #ffffff66;transform:translateX(-50%)}
+.mk{position:absolute;top:-9px;width:0;height:34px;border-left:2px solid #fff}.mk span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap;padding-bottom:2px}.mk.lb{border-color:#8b9098;height:24px;top:-4px}.mk.lb span{color:#8b9098;font-weight:600;transform:translateX(-100%);padding-right:5px}.mk.es{border-color:var(--ac2,#5ec8ff);border-left-width:3px}.mk.es span{color:var(--ac2,#5ec8ff);transform:none;padding-left:5px}.mk.sh{height:56px;border-color:#fff}.mk.sh span{top:100%;bottom:auto;padding:3px 0 0}
+.mmrg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}.mmrg small{display:block;color:var(--mute);font-size:12px}.mmrg b{display:block;font-size:20px;margin-top:2px}.mmrg span{font-size:12px;color:var(--mute)}.mmrrr{display:flex;gap:16px;align-items:baseline;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}.mmrrr b{font-size:22px;white-space:nowrap}.mmrrr span{font-size:13px;color:var(--mute)}
+@media(max-width:700px){.todp{grid-template-columns:1fr 1fr}.todp b{font-size:17px}.bodyc{flex-direction:column}.mmrg{grid-template-columns:1fr}.mmrrr{flex-direction:column;gap:6px}#insights .card[style*="span 2"]{grid-column:1/-1!important}}
 .mxs{padding:18px 28px 6px}.mx-me{margin-top:6px;gap:26px}.mx-me small{display:block;font-size:11px;margin-top:2px}.hitb{display:inline-flex;width:84px;height:8px;border-radius:4px;overflow:hidden;background:#0003;vertical-align:middle;margin-right:8px}.hitb i{display:block;height:100%}.hitc{white-space:nowrap}#mbody .tabs{overflow-x:auto;white-space:nowrap;scrollbar-width:none}#mbody .tabs button{flex:none}@media(max-width:700px){.mx-st.mx-me{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}.mx-me div b{font-size:20px}.mxs{padding:14px 16px 4px}}.buy{display:inline-block;min-width:48px;text-align:center;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#ffffff12;color:#cfd6e2}.buy.Full{background:#3ddc9722;color:var(--win)}.buy.Eco{background:#ff465522;color:var(--loss)}.buy.Half{background:#f5c54222;color:var(--gold)}.buy.Pistol{background:#5cc8ff22;color:#5cc8ff}
 .ds{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(120deg,#ff465514,#5ec8ff10),var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:inherit;font:inherit;cursor:pointer;margin-bottom:16px;transition:border-color .15s,transform .15s}.ds[hidden]{display:none}
 .ds:hover{border-color:#ffffff33;transform:translateY(-1px)}
@@ -644,6 +650,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
  <div data-p="analysis" hidden><div id="scout"></div></div>
  <div data-p="insights" hidden><div class="g g3" id="insights"></div></div>
  <div data-p="trends" hidden><div class="g g2">
+  <div class="card" style="grid-column:1/-1"><h3>Your best hours <small class="mute">· aim, KAST, K/D and ACS by time of day, against your own average</small></h3><div class="chips" id="todW" style="margin-bottom:10px"></div><div class="ch"><canvas id="cTod"></canvas></div><div id="todPeak"></div></div>
   <div class="card"><h3>ACS per game · 10-game average</h3><div class="ch"><canvas id="c1"></canvas></div></div>
   <div class="card"><h3>K/D per game · 10-game average</h3><div class="ch"><canvas id="c2"></canvas></div></div>
   <div class="card" id="cardRank"><h3>Rank climb · competitive</h3><div class="ch"><canvas id="c3"></canvas></div></div>
@@ -923,9 +930,63 @@ function extra(ms){const sum=k=>{const o={};ms.forEach(m=>Object.entries(m[k]||{
   <div class="card"><h3>Killed by</h3>${kb.map(([w,n])=>wrow(w,n,kb[0][1],'var(--loss)')).join('')||'<span class="mute">No data</span>'}</div>
   <div class="card"><h3>When you die</h3>${['0–25s','25–50s','50–75s','75s+'].map((l,i)=>row(l,tb[i],tmax,'var(--loss)')).join('')}<p class="note">Opening duels: <b class="up">${fb}</b> first kills, <b class="dn">${fdd}</b> first deaths.</p></div>`+heat);
   const cv=$('#cHeat');if(cv)drawHeat(cv,pts)}
-const _ins=insights;insights=function(ms){_ins(ms);extra(ms)};
 
-function trends(ms){const o=[...ms].reverse(),lab=o.map(dstr),acs=o.map(m=>m.score/m.rounds),kd=o.map(m=>m.k/Math.max(m.d,1));
+/* ---- body hit figure: head / body / legs share of every shot that landed ---- */
+function bodyCard(ms){
+  const sum=k=>ms.reduce((a,m)=>a+(m[k]||0),0),n=[sum('hs'),sum('bs'),sum('ls')],t=n[0]+n[1]+n[2];if(!t)return'';
+  const sh=n.map(v=>100*v/t),mx=Math.max(...sh),op=v=>(.28+.72*Math.sqrt(v/mx)).toFixed(2),C=['#ff4655','#f5c542','#5ec8ff'],L=['Head','Body','Legs'];
+  const st='stroke="#ffffff33" stroke-width="1.5"',sub=(a,b)=>ms.length>=50?(()=>{const r=agg(ms.slice(0,25)),o=agg(ms.slice(25));return`<p class="note">Headshots in your last 25 games: <b>${f(r.hs,1)}%</b>, in the ${ms.length-25} before that: <b>${f(o.hs,1)}%</b>.</p>`})():'';
+  const svg=`<svg class="fig" viewBox="0 0 200 350" role="img" aria-label="Head ${f(sh[0])}%, body ${f(sh[1])}%, legs ${f(sh[2])}%">
+    <circle cx="100" cy="36" r="25" fill="${C[0]}" fill-opacity="${op(sh[0])}" ${st}/>
+    <g fill="${C[1]}" fill-opacity="${op(sh[1])}" ${st}><rect x="64" y="70" width="72" height="122" rx="20"/><rect x="38" y="76" width="20" height="108" rx="10"/><rect x="142" y="76" width="20" height="108" rx="10"/></g>
+    <g fill="${C[2]}" fill-opacity="${op(sh[2])}" ${st}><rect x="66" y="198" width="31" height="140" rx="13"/><rect x="103" y="198" width="31" height="140" rx="13"/></g></svg>`;
+  return`<div class="card"><h3>Where your shots land</h3><div class="bodyc">${svg}<div class="bodyr">${sh.map((v,i)=>`<div style="--c:${C[i]}"><b>${f(v,1)}%</b><span>${L[i]}</span><i><u style="width:${100*v/mx}%"></u></i><small>${n[i].toLocaleString()} hits</small></div>`).join('')}</div></div>
+    <p class="note">Share of the ${t.toLocaleString()} shots that hit, over ${ms.length} games. The brighter the zone, the more hits it takes. Arms count as body. Shots that miss are not recorded.</p>${sub()}</div>`}
+
+/* ---- hidden MMR: the lobby-relative estimate on a rank ladder, plus what your RR gains say ---- */
+function rrSignal(){const r=(P.rr||[]).filter(x=>typeof x.rr==='number'&&x.rr!==0).slice(0,25),w=r.filter(x=>x.rr>0),l=r.filter(x=>x.rr<0);
+  if(r.length<10||w.length<3||l.length<3)return null;const aw=w.reduce((a,x)=>a+x.rr,0)/w.length,al=-l.reduce((a,x)=>a+x.rr,0)/l.length;return{aw,al,n:r.length,d:aw-al}}
+function mmrCard(ms){
+  const c=(P.mmr||{}).current_data||{},cur=c.currenttier||0,dv=deserve(ms,cur);
+  if(!dv)return`<div class="card"><h3>Hidden MMR estimate</h3><p class="note">Needs at least 5 competitive games that include lobby data. Search the player again if games just loaded.</p></div>`;
+  const T=n=>TN[n]||'Unranked',rr=rrSignal(),spread=dv.conf==='low'?2:dv.conf==='medium'?1.2:.7;
+  const est=clamp(dv.want,3,27),lo=Math.round(clamp(est-spread,3,27)),hi=Math.round(clamp(est+spread,3,27));
+  const bands=[['Iron',3,3],['Bronze',6,3],['Silver',9,3],['Gold',12,3],['Plat',15,3],['Dia',18,3],['Asc',21,3],['Imm',24,3],['Rad',27,1]],pos=t=>100*(t-3+.5)/25;
+  const mark=(t,l,cls)=>`<div class="mk ${cls}" style="left:${pos(t)}%"><span>${l}</span></div>`;
+  const dir=Math.abs(dv.want-cur)>=1?Math.sign(dv.want-cur):0,rdir=rr?(rr.d>=4?1:rr.d<=-4?-1:0):null;
+  const verdict=cur<3?'You are unranked, so there is no shown rank to compare against.':rdir==null?(dir>0?'Your results point above your shown rank.':dir<0?'Your results point below your shown rank.':'Your results sit close to your shown rank.')
+   :dir===rdir&&dir!==0?`Both signals agree: you are likely ${dir>0?'above':'below'} your shown rank.`:dir===0&&rdir===0?'Both signals say your shown rank is about right.':'The signals disagree, so treat the estimate as uncertain.';
+  return`<div class="card" style="grid-column:span 2"><h3>Hidden MMR estimate</h3>
+  <div class="ladder"><div class="lbands">${bands.map(([n,a,w])=>`<i style="flex:${w};background:${tc(T(a))}" title="${n}"></i>`).join('')}</div><div class="lbl">${bands.map(([n,a,w])=>`<span style="flex:${w}">${n}</span>`).join('')}</div>
+   <div class="lrange" style="left:${pos(lo)}%;width:${Math.max(2,pos(hi)-pos(lo))}%"></div>
+   ${cur>=3?mark(cur,'Shown','sh'):''}${mark(Math.round(dv.L),'Lobby','lb')}${mark(est,'Estimate','es')}</div>
+  <div class="mmrg"><div><small>Shown rank</small><b>${cur>=3?esc(T(cur)):'Unranked'}</b></div><div><small>Lobbies you play in</small><b>${esc(T(Math.round(dv.L)))}</b></div><div><small>Estimated hidden rating</small><b style="color:${tc(T(est))}">${esc(T(est))}</b><span>likely ${esc(T(lo))} to ${esc(T(hi))}</span></div></div>
+  ${rr?`<div class="mmrrr"><b>${rr.d>=0?'+':''}${f(rr.d,1)} RR</b><span>Wins gave you about +${f(rr.aw,1)} RR and losses took about −${f(rr.al,1)} RR over your last ${rr.n} games with RR changes. When wins pay clearly more than losses cost, the system tends to rate you above your shown rank, and the reverse when losses cost more. RR also depends on how you played, so it is a hint, not a measurement.</span></div>`:`<p class="note">RR gain pattern needs about 10 recent games with RR changes (3+ wins and 3+ losses), so it is not shown yet.</p>`}
+  <p class="note"><b>${verdict}</b> Riot never publishes MMR. The estimate comes from how you score against the players in your own lobbies (${dv.n} ranked games, confidence ${dv.conf}), so it is relative to the lobby and does not adjust for teammates or role. The shaded range is how far off it could be.</p></div>`}
+const _ins=insights;insights=function(ms){_ins(ms);$('#insights').insertAdjacentHTML('beforeend',bodyCard(ms)+mmrCard(ms));extra(ms)};
+
+/* ---- time of day: each stat against your own average, so one axis fits all four ---- */
+let TOD=1;
+function todSet(w){TOD=w;renderActive()}
+function todCard(ms){
+  const W=TOD,min=W===1?6:10,g0=agg(ms),pad=h=>String(h).padStart(2,'0')+':00';
+  const rows=[...Array(24).keys()].map(h=>{const set=ms.filter(m=>{const x=dt(m).getHours(),d=Math.min((x-h+24)%24,(h-x+24)%24);return d<=(W-1)/2});return{h,n:set.length,a:set.length>=min?agg(set):null}});
+  const S=[['Headshot %','hs','#ff4655',1,'%'],['KAST','kast','#34d399',1,'%'],['K/D','kd','#5ec8ff',2,''],['ACS','acs','#f5c542',0,'']];
+  const pc=(r,k)=>r.a&&isFinite(r.a[k])&&g0[k]?(r.a[k]/g0[k]-1)*100:null,mxn=Math.max(1,...rows.map(r=>r.n));
+  $('#todW').innerHTML=[[1,'Hour by hour'],[3,'3-hour windows (steadier)']].map(([w,l])=>`<button type="button" class="chip${W===w?' on':''}" onclick="todSet(${w})">${l}</button>`).join('');
+  const sets=S.map(([l,k,c])=>({label:l,data:rows.map(r=>pc(r,k)),borderColor:c,backgroundColor:c,borderWidth:2.5,pointRadius:3,tension:.3,spanGaps:false,yAxisID:'y',order:1}));
+  const bars={type:'bar',label:'Games',data:rows.map(r=>r.n),backgroundColor:'#ffffff14',borderRadius:3,yAxisID:'y2',order:2};
+  mk('cTod','line',{labels:rows.map(r=>pad(r.h)),datasets:[...sets,bars]},{
+    scales:{y:{ticks:{color:'#7f8ca3',callback:v=>(v>0?'+':'')+v+'%'},grid:{color:'#1f2b3d'},title:{display:true,text:'vs your average',color:'#7f8ca3'}},y2:{display:false,position:'right',min:0,max:mxn*4},x:{ticks:{color:'#7f8ca3',maxTicksLimit:12},grid:{display:false}}},
+    opts:{plugins:{legend:{labels:{color:'#7f8ca3'}},tooltip:{callbacks:{label:c=>{const r=rows[c.dataIndex];if(c.dataset.label==='Games')return`${r.n} game${r.n===1?'':'s'}`;const x=S.find(s=>s[0]===c.dataset.label),v=r.a[x[1]];return`${x[0]}: ${f(v,x[3])}${x[4]} (${c.raw>=0?'+':''}${f(c.raw,0)}% vs your average)`}}}}}});
+  const ok=rows.filter(r=>r.a),span=r=>W===1?pad(r.h):`${pad((r.h+23)%24)}–${pad((r.h+2)%24)}`;
+  if(ok.length<3){$('#todPeak').innerHTML=`<p class="note">Not enough games yet. An hour needs at least ${min} games to count${W===1?', so try the 3-hour windows':''}.</p>`;return}
+  const best=k=>ok.reduce((b,r)=>pc(r,k)>pc(b,k)?r:b),worst=k=>ok.reduce((b,r)=>pc(r,k)<pc(b,k)?r:b);
+  const all=ok.map(r=>({r,v:S.reduce((t,s)=>t+pc(r,s[1]),0)/S.length})),top=all.reduce((b,x)=>x.v>b.v?x:b),low=all.reduce((b,x)=>x.v<b.v?x:b);
+  $('#todPeak').innerHTML=`<div class="todp">${S.map(([l,k,c,d,u])=>{const b=best(k),w=worst(k);return`<div style="--c:${c}"><small>${l}</small><b>${span(b)}</b><span>${f(b.a[k],d)}${u} against ${f(g0[k],d)}${u} average · ${b.n} games</span><em>Lowest around ${span(w)} (${f(w.a[k],d)}${u})</em></div>`}).join('')}</div>
+  <p class="note">Best hour overall: <b>${span(top.r)}</b> (all four stats average ${top.v>=0?'+':''}${f(top.v,1)}% against your own average). Worst: <b>${span(low.r)}</b> (${f(low.v,1)}%). Times use your device's time zone. Only hours with ${min}+ games are drawn, and a gap in a line means too few games there. Hours still move around a lot between small samples, so look for a pattern across several neighbouring hours rather than one spike.</p>`}
+
+function trends(ms){todCard(ms);const o=[...ms].reverse(),lab=o.map(dstr),acs=o.map(m=>m.score/m.rounds),kd=o.map(m=>m.k/Math.max(m.d,1));
   mk('c1','line',{labels:lab,datasets:[ln(acs,'#2a3a52','Game',1),ln(mavg(acs),'#5ec8ff','Average',3)]});mk('c2','line',{labels:lab,datasets:[ln(kd,'#2a3a52','Game',1),ln(mavg(kd),'#34d399','Average',3)]});
   const rr=[...(P.rr||[])].reverse().filter(x=>x.tier>=3&&x.rip!=null);$('#cardRank').hidden=$('#cardRR').hidden=!rr.length;
   if(rr.length){const d=x=>x.t?new Date(x.t).toLocaleDateString():'';
