@@ -623,6 +623,17 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 .lvend .lvei{width:96px;height:56px;border-radius:8px;background:#0e1621 center/cover;flex:none}
 .lvend .lvet{flex:1;min-width:160px}.lvend small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b9098}
 .lvend b{font-size:20px}.lvend .lvbtn{background:#ff4655;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none}
+
+/* popups: a window centred over the page. The page behind stays put; the window scrolls inside itself. */
+#modal{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:24px 16px}
+#modal[hidden]{display:none}
+.mbox{display:flex;flex-direction:column;width:100%;margin:0 auto;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);min-height:0}
+#mbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+@media(max-width:700px){#modal{padding:0;align-items:stretch}.mbox{border-radius:0;max-height:100vh;max-height:100dvh;height:100vh;height:100dvh;min-height:0}}
+/* search suggestions float above the page (fixed), so they can never push the sidebar around */
+#ssug{position:fixed;z-index:90;background:var(--card2);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 50px #000a;padding:6px;max-height:60vh;overflow:auto}#ssug[hidden]{display:none}
+.plan{margin-top:14px}.plr{padding:10px 0;border-bottom:1px solid var(--line)}.plh{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.plh span{color:var(--mute)}.plh span b{color:var(--tx)}.plh span b.up{color:var(--win)}.plb{display:block;height:6px;border-radius:6px;background:#ffffff14;margin-top:8px;overflow:hidden}.plb u{display:block;height:100%;background:var(--win);border-radius:6px}.plr small{display:block;margin-top:6px}.habit{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.habit input{margin-top:4px;accent-color:var(--win)}.plan .chip{margin-top:14px}
+.todh{margin-top:16px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;opacity:.78}.todh h5{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.todh ul{margin:0 0 8px;padding-left:18px;color:var(--mute);font-size:14px}.todh li{margin:3px 0}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -729,11 +740,23 @@ function saveRecent(){const a=P.account,c=(P.mmr||{}).current_data||{};try{const
   r.unshift({name:a.name,tag:a.tag,region:a.region,card:a.card?.id||null,tid:c.currenttier??null});localStorage.setItem('vt_recent2',JSON.stringify(r.slice(0,8)))}catch(e){}}
 const recentList=r=>r.length?'<div class="rh"><span>Recent searches</span><button type="button" data-clear>Clear</button></div>'+r.map(x=>`<div class="sug" data-n="${esc(x.name)}" data-t="${esc(x.tag)}">${x.card?`<img class="c" src="${art(x.card)}" alt="" onerror="this.style.visibility='hidden'">`:'<span class="c"></span>'}<div><b>${esc(x.name)}<span class="mute"> #${esc(x.tag)}</span></b><small>${esc(String(x.region||'').toUpperCase())}</small></div>${bdg(x.tid)}</div>`).join(''):'';
 const matching=(q,t='')=>recents().filter(x=>t?x.name.toLowerCase().includes(q)&&x.tag.toLowerCase().startsWith(t):(x.name+'#'+x.tag).toLowerCase().includes(q)).slice(0,5);
-function suggest(){$('#sug').hidden=true}
+const ssug=document.createElement('div');ssug.id='ssug';ssug.hidden=true;document.body.appendChild(ssug);let sOn=-1;
+function hideS(){ssug.hidden=true;sOn=-1}
+function suggest(){
+  const q=$('#nm').value.trim().toLowerCase(),t=$('#tg').value.trim().toLowerCase(),cur=P&&P.account,same=cur&&q===String(cur.name).toLowerCase()&&t===String(cur.tag).toLowerCase(),list=(q||t)&&!same?matching(q,t):recents().slice(0,6),html=recentList(list);
+  if(!html||document.activeElement!==$('#nm')&&document.activeElement!==$('#tg')){hideS();return}
+  const r=$('#f').getBoundingClientRect(),w=Math.min(Math.max(r.width,280),innerWidth-16);
+  ssug.innerHTML=html;ssug.style.width=w+'px';ssug.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';ssug.style.top=(r.bottom+8)+'px';ssug.hidden=false;sOn=-1}
+ssug.onmousedown=e=>{e.preventDefault();if(e.target.closest('[data-clear]')){clearRecents();hideS();return}const x=e.target.closest('.sug');if(x){hideS();go(x.dataset.n,x.dataset.t)}};
+for(const id of['#nm','#tg'])$(id).addEventListener('keydown',e=>{const it=[...ssug.querySelectorAll('.sug')];
+  if(e.key==='Escape')return hideS();if(ssug.hidden||!it.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sOn=(sOn+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach((x,i)=>x.classList.toggle('on',i===sOn))}
+  else if(e.key==='Enter'&&sOn>=0){e.preventDefault();const x=it[sOn];hideS();go(x.dataset.n,x.dataset.t)}});
+addEventListener('resize',hideS);addEventListener('scroll',()=>{if(!ssug.hidden)suggest()},{passive:true});
 $('#nm').oninput=e=>{const v=e.target.value,i=v.lastIndexOf('#');if(i>=0){e.target.value=v.slice(0,i);$('#tg').value=v.slice(i+1).slice(0,8);$('#tg').focus()}suggest()};
-$('#tg').oninput=suggest;for(const id of['#nm','#tg']){$(id).onfocus=suggest;$(id).onblur=()=>setTimeout(()=>$('#sug').hidden=true,150)}
+$('#tg').oninput=suggest;for(const id of['#nm','#tg']){$(id).onfocus=suggest;$(id).onblur=()=>setTimeout(()=>{if(document.activeElement!==$('#nm')&&document.activeElement!==$('#tg'))hideS()},150)}
 $('#sug').onmousedown=e=>{if(e.target.closest('[data-clear]')){e.preventDefault();clearRecents();return}const s=e.target.closest('.sug');if(s){e.preventDefault();go(s.dataset.n,s.dataset.t)}};
-$('#f').onsubmit=e=>{e.preventDefault();go($('#nm').value.trim(),$('#tg').value.trim())};
+$('#f').onsubmit=e=>{e.preventDefault();hideS();go($('#nm').value.trim(),$('#tg').value.trim())};
 function goHome(){showPage('lookup');reset();$('#landing').hidden=false;$('#skel').hidden=true;$('#sug').hidden=true;
   $('#nm').value='';$('#tg').value='';if(typeof renderRecents==='function')renderRecents();scrollTo({top:0})}
 $('#logoHome').onclick=goHome;$('#logoHome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}};
@@ -972,21 +995,25 @@ let TOD=1;
 function todSet(w){TOD=w;renderActive()}
 function todCard(ms){
   const W=TOD,min=W===1?6:10,g0=agg(ms),pad=h=>String(h).padStart(2,'0')+':00';
-  const rows=[...Array(24).keys()].map(h=>{const set=ms.filter(m=>{const x=dt(m).getHours(),d=Math.min((x-h+24)%24,(h-x+24)%24);return d<=(W-1)/2});return{h,n:set.length,a:set.length>=min?agg(set):null}});
+  const rows=[...Array(24).keys()].map(h=>{const set=ms.filter(m=>{const x=dt(m).getHours(),d=Math.min((x-h+24)%24,(h-x+24)%24);return d<=(W-1)/2});return{h,n:set.length,rel:set.length>=min,a:set.length>=2?agg(set):null}});
   const S=[['Headshot %','hs','#ff4655',1,'%'],['KAST','kast','#34d399',1,'%'],['K/D','kd','#5ec8ff',2,''],['ACS','acs','#f5c542',0,'']];
   const pc=(r,k)=>r.a&&isFinite(r.a[k])&&g0[k]?(r.a[k]/g0[k]-1)*100:null,mxn=Math.max(1,...rows.map(r=>r.n));
   $('#todW').innerHTML=[[1,'Hour by hour'],[3,'3-hour windows (steadier)']].map(([w,l])=>`<button type="button" class="chip${W===w?' on':''}" onclick="todSet(${w})">${l}</button>`).join('');
-  const sets=S.map(([l,k,c])=>({label:l,data:rows.map(r=>pc(r,k)),borderColor:c,backgroundColor:c,borderWidth:2.5,pointRadius:3,tension:.3,spanGaps:false,yAxisID:'y',order:1}));
+  const both=x=>rows[x.p0DataIndex].rel&&rows[x.p1DataIndex].rel;
+  const sets=S.map(([l,k,c])=>({label:l,data:rows.map(r=>pc(r,k)),borderColor:c,backgroundColor:c,borderWidth:2.5,pointRadius:3.5,pointBorderWidth:1.5,pointBackgroundColor:rows.map(r=>r.rel?c:'#0f1012'),pointBorderColor:rows.map(r=>r.rel?c:c+'88'),tension:.3,spanGaps:false,yAxisID:'y',order:1,segment:{borderDash:x=>both(x)?undefined:[5,5],borderColor:x=>both(x)?c:c+'66'}}));
   const bars={type:'bar',label:'Games',data:rows.map(r=>r.n),backgroundColor:'#ffffff14',borderRadius:3,yAxisID:'y2',order:2};
   mk('cTod','line',{labels:rows.map(r=>pad(r.h)),datasets:[...sets,bars]},{
     scales:{y:{ticks:{color:'#7f8ca3',callback:v=>(v>0?'+':'')+v+'%'},grid:{color:'#1f2b3d'},title:{display:true,text:'vs your average',color:'#7f8ca3'}},y2:{display:false,position:'right',min:0,max:mxn*4},x:{ticks:{color:'#7f8ca3',maxTicksLimit:12},grid:{display:false}}},
-    opts:{plugins:{legend:{labels:{color:'#7f8ca3'}},tooltip:{callbacks:{label:c=>{const r=rows[c.dataIndex];if(c.dataset.label==='Games')return`${r.n} game${r.n===1?'':'s'}`;const x=S.find(s=>s[0]===c.dataset.label),v=r.a[x[1]];return`${x[0]}: ${f(v,x[3])}${x[4]} (${c.raw>=0?'+':''}${f(c.raw,0)}% vs your average)`}}}}}});
-  const ok=rows.filter(r=>r.a),span=r=>W===1?pad(r.h):`${pad((r.h+23)%24)}–${pad((r.h+2)%24)}`;
-  if(ok.length<3){$('#todPeak').innerHTML=`<p class="note">Not enough games yet. An hour needs at least ${min} games to count${W===1?', so try the 3-hour windows':''}.</p>`;return}
+    opts:{plugins:{legend:{labels:{color:'#7f8ca3'}},tooltip:{callbacks:{label:c=>{const r=rows[c.dataIndex];if(c.dataset.label==='Games')return`${r.n} game${r.n===1?'':'s'}`;const x=S.find(s=>s[0]===c.dataset.label),v=r.a[x[1]];return`${x[0]}: ${f(v,x[3])}${x[4]} (${c.raw>=0?'+':''}${f(c.raw,0)}% vs your average)${r.rel?'':' · only '+r.n+' games, treat as a hint'}`}}}}}});
+  const ok=rows.filter(r=>r.a&&r.rel),thin=rows.filter(r=>r.a&&!r.rel),span=r=>W===1?pad(r.h):`${pad((r.h+23)%24)}–${pad((r.h+2)%24)}`;
+  /* early hints: hours with only 2 to ${min-1} games. They are shown, but kept below the solid results and labelled as weak evidence. */
+  const hint=()=>{if(!thin.length)return'';const L=S.map(([l,k,c,d,u])=>{const b=thin.reduce((m,r)=>pc(r,k)>pc(m,k)?r:m);return pc(b,k)>=8?`<li><b style="color:${c}">${l}</b> looks best around ${span(b)}: ${f(b.a[k],d)}${u} against ${f(g0[k],d)}${u} on average, but from only ${b.n} games</li>`:''}).join('');
+    return`<div class="todh"><h5>Early hints from hours with very few games</h5>${L?`<ul>${L}</ul>`:'<p class="mute">Nothing stands out in the thin hours yet.</p>'}<p class="note">Dashed, hollow points in the graph are these hours. Two to ${min-1} games can swing a lot by luck, so use them as a nudge to try that hour, not as a result.</p></div>`};
+  if(ok.length<3){$('#todPeak').innerHTML=`<p class="note">Not enough games yet for solid results: an hour needs ${min} games to count${W===1?', so try the 3-hour windows':''}.</p>${hint()}`;return}
   const best=k=>ok.reduce((b,r)=>pc(r,k)>pc(b,k)?r:b),worst=k=>ok.reduce((b,r)=>pc(r,k)<pc(b,k)?r:b);
   const all=ok.map(r=>({r,v:S.reduce((t,s)=>t+pc(r,s[1]),0)/S.length})),top=all.reduce((b,x)=>x.v>b.v?x:b),low=all.reduce((b,x)=>x.v<b.v?x:b);
   $('#todPeak').innerHTML=`<div class="todp">${S.map(([l,k,c,d,u])=>{const b=best(k),w=worst(k);return`<div style="--c:${c}"><small>${l}</small><b>${span(b)}</b><span>${f(b.a[k],d)}${u} against ${f(g0[k],d)}${u} average · ${b.n} games</span><em>Lowest around ${span(w)} (${f(w.a[k],d)}${u})</em></div>`}).join('')}</div>
-  <p class="note">Best hour overall: <b>${span(top.r)}</b> (all four stats average ${top.v>=0?'+':''}${f(top.v,1)}% against your own average). Worst: <b>${span(low.r)}</b> (${f(low.v,1)}%). Times use your device's time zone. Only hours with ${min}+ games are drawn, and a gap in a line means too few games there. Hours still move around a lot between small samples, so look for a pattern across several neighbouring hours rather than one spike.</p>`}
+  <p class="note">Best hour overall: <b>${span(top.r)}</b> (all four stats average ${top.v>=0?'+':''}${f(top.v,1)}% against your own average). Worst: <b>${span(low.r)}</b> (${f(low.v,1)}%). Times use your device's time zone. Solid points are hours with ${min}+ games. Hollow points on dashed lines have only 2 to ${min-1}, and a gap means fewer than 2. Hours still move around a lot between small samples, so look for a pattern across several neighbouring hours rather than one spike.</p>${hint()}`}
 
 function trends(ms){todCard(ms);const o=[...ms].reverse(),lab=o.map(dstr),acs=o.map(m=>m.score/m.rounds),kd=o.map(m=>m.k/Math.max(m.d,1));
   mk('c1','line',{labels:lab,datasets:[ln(acs,'#2a3a52','Game',1),ln(mavg(acs),'#5ec8ff','Average',3)]});mk('c2','line',{labels:lab,datasets:[ln(kd,'#2a3a52','Game',1),ln(mavg(kd),'#34d399','Average',3)]});
@@ -1017,7 +1044,7 @@ function matches(ms){$('#hist').innerHTML='<table><tr><th>Date</th><th>Result</t
 $('#hist').onclick=e=>{const r=e.target.closest('tr.mr');if(r)openMatch(r.dataset.id)};
 
 /* full match view */
-const closeM=()=>{$('#modal').hidden=true;document.body.style.overflow=''};$('#mx').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+const closeM=()=>{$('#modal').hidden=true;document.body.style.overflow='';$('#mbody').scrollTop=0};$('#mx').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 async function openMatch(id){$('#modal').hidden=false;document.body.style.overflow='hidden';$('#mbody').innerHTML='<div class="empty"><b>Loading match…</b></div>';
   try{const d=await api(`/api/match?region=${P.account.region}&id=${encodeURIComponent(id)}&v=3`);if(!$('#modal').hidden)$('#mbody').innerHTML=matchHTML(d)}
   catch(e){$('#mbody').innerHTML=`<div class="empty"><b>Couldn't load this match</b><p class="mute">${esc(e.message)}</p></div>`}}
@@ -1296,7 +1323,7 @@ if(tiles&&!RM)new MutationObserver(()=>{tiles.querySelectorAll('b').forEach(b=>{
 frame()})();
 
 /* ---- home: search with recents dropdown, People tab ---- */
-function clearRecents(){try{localStorage.removeItem('vt_recent2')}catch(e){}$('#sug').hidden=$('#qsug').hidden=true;renderLast()}
+function clearRecents(){try{localStorage.removeItem('vt_recent2')}catch(e){}$('#sug').hidden=$('#qsug').hidden=true;hideS();renderLast()}
 function renderRecents(){renderLast();$('#qsug').hidden=true;$('#q').value='';$('#qerr').textContent=''}
 let qi=-1;
 function qSuggest(){const box=$('#qsug'),html=recentList(matching($('#q').value.trim().toLowerCase()));box.innerHTML=html;box.hidden=!html;qi=-1}
@@ -1370,9 +1397,11 @@ function findDuos(){
   base.forEach(m=>{const t=+dt(m);newest=Math.max(newest,t);times.push(t);
     (m.party||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1;last[id]=Math.max(last[id]||0,t);first[id]=Math.min(first[id]||t,t)});
     (m.ppl||[]).forEach(([id,n,tg])=>{if(!who[id])who[id]={n,t:tg}})});
-  /* a duo: partied with you in 5+ games, in at least 1 of 5 of your games SINCE the first one together (so loading older history never drops them), and seen within 45 days of your newest game */
-  const since=id=>times.filter(t=>t>=first[id]).length;
-  return Object.keys(cnt).filter(id=>cnt[id]>=5&&cnt[id]/since(id)>=.2&&newest-last[id]<=45*DAY)
+  /* a duo is judged on your 100 most recent games, so loading years of older history can never dilute them away:
+     6+ of those games together (and at least 1 in 8), seen within 45 days of your newest game */
+  const recent=base.slice().sort((a,b)=>dt(b)-dt(a)).slice(0,100),rc={};
+  recent.forEach(m=>(m.party||[]).forEach(id=>rc[id]=(rc[id]||0)+1));
+  return Object.keys(cnt).filter(id=>rc[id]>=6&&rc[id]/recent.length>=.125&&newest-last[id]<=45*DAY)
     .sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).map(id=>({id,games:cnt[id],...who[id]}))}
 const topOf=a=>{const o={};a.filter(Boolean).forEach(x=>o[x]=(o[x]||0)+1);return Object.entries(o).sort((x,y)=>y[1]-x[1])[0]};
 const duoRes=g=>{const w=g.filter(m=>m.win===true).length,l=g.filter(m=>m.win===false).length;return{w,l,wr:w+l?100*w/(w+l):NaN}};
@@ -1474,6 +1503,48 @@ function deeper(ms){
   const read=`<div class="card scout" style="grid-column:1/-1"><h3>What the numbers say about you</h3>${out.length?out.slice(0,5).map(x=>`<div class="next"><span>${esc(x[1])}</span></div>`).join(''):'<p class="mute">Nothing stands out strongly yet. The lines below fill in as you play more games, because each one needs a clear gap and enough games behind it.</p>'}</div>`;
   return`<div class="g g2" style="margin-top:14px">${read}${momCard}${comboCard}${lobCard}${tw}</div>`}
 
+/* ---- Analysis: your improvement plan. Goals come from your weakest measurable areas; progress counts only games played after you start. ---- */
+const planKey=()=>'dh_plan_'+((P&&P.account&&P.account.puuid)||'x');
+const planGet=()=>{try{return JSON.parse(localStorage.getItem(planKey())||'null')}catch(e){return null}};
+const planSet=v=>{try{v?localStorage.setItem(planKey(),JSON.stringify(v)):localStorage.removeItem(planKey())}catch(e){}};
+const earlyOf=a=>{const t=a.reduce((x,m)=>x+(m.dtb||[]).reduce((p,q)=>p+q,0),0);return t?100*a.reduce((x,m)=>x+(m.dtb?.[0]||0),0)/t:NaN};
+const duelOf=a=>{const b=a.reduce((x,m)=>x+(m.fb||0),0),d=a.reduce((x,m)=>x+(m.fd||0),0);return b+d>=6?100*b/(b+d):NaN};
+const GOALS={
+  hs:{l:'Headshot %',val:a=>agg(a).hs,step:b=>Math.max(2,b*.12),dir:1,d:1,u:'%',tips:['Keep your crosshair at head height while you move, and pre-aim where a head will appear when you clear a corner.','Spend 10 minutes on head-level tracking in the range or a deathmatch before you queue ranked.']},
+  kast:{l:'KAST (rounds you stay useful)',val:a=>agg(a).kast,step:()=>3,dir:1,d:0,u:'%',tips:['Stay within a trade distance of a teammate: if they die, you can kill the player who got them.','When your teammate has died and you are alone, take the safe retake position instead of a lone peek.']},
+  duel:{l:'Opening duels won',val:duelOf,step:()=>5,dir:1,d:0,u:'%',tips:['Only take the first fight with a teammate ready to trade, or with a utility used first.','Swing for the first kill less often on rounds your team has no information.']},
+  early:{l:'Deaths in the first 25 seconds',val:earlyOf,step:()=>4,dir:-1,d:0,u:'%',tips:['Hold your first angle from cover and wait for information before you peek.','Slow down on the way in: early deaths are usually from running into a held angle.']},
+  acs:{l:'ACS',val:a=>agg(a).acs,step:b=>Math.max(10,b*.07),dir:1,d:0,u:'',tips:['Trade damage in every duel you take: a hit that does not kill still wins the next round.','Play your agent’s kit for damage: use your utility to enable kills, not only to save yourself.']},
+};
+const planFmt=(k,v)=>isFinite(v)?f(v,GOALS[k].d)+GOALS[k].u:'–';
+function planCard(ms,skills){
+  const sk=n=>(skills.find(x=>x[0]===n)||[])[1],pool=ms.slice(0,30),have=GOALS_OK(pool);
+  const cand=[['hs',sk('Aim')],['kast',sk('Teamplay')],['duel',sk('Opening fights')],['early',isFinite(earlyOf(pool))?100-earlyOf(pool)*2.5:null],['acs',sk('Damage')]].filter(([k,v])=>v!=null&&have.includes(k)).sort((a,b)=>a[1]-b[1]);
+  const st=planGet();
+  if(!st){
+    const pick=cand.map(([k])=>{const G=GOALS[k],b=G.val(pool),t=clamp(b+G.dir*G.step(b),0,G.u==='%'?100:1e9);return{k,base:+b.toFixed(2),target:+t.toFixed(G.d+1)}}).filter(x=>Math.abs(x.target-x.base)>=(GOALS[x.k].u==='%'?1:5)).slice(0,3);
+    if(!pick.length)return'';
+    return`<div class="card plan"><h3>Your improvement plan</h3><p class="mute" style="margin:0 0 12px">Three goals picked from your weakest measurable areas over your last ${pool.length} games. Start the plan and it counts only the games you play from now on.</p>${pick.map(x=>planRow(x,null)).join('')}
+      <button class="chip on" type="button" data-plan="start" data-g='${esc(JSON.stringify(pick))}'>Start this plan</button></div>`}
+  const mm=m=>st.mode==='all'||grp(m.mode)===st.mode||st.mode==='o:'+m.mode,gm=ALL.filter(m=>!m.nr&&mm(m)&&dt(m)>st.since);
+  const done=st.goals.filter(x=>{const v=GOALS[x.k].val(gm);return gm.length>=15&&isFinite(v)&&(GOALS[x.k].dir>0?v>=x.target:v<=x.target)}).length;
+  const habits=[...new Set(st.goals.flatMap(x=>GOALS[x.k].tips.slice(0,1)))];
+  return`<div class="card plan"><h3>Your improvement plan <small class="mute">· started ${new Date(st.start).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${st.mode==='all'?'':' · '+esc(modeLab(st.mode))}</small></h3>
+    <p class="mute" style="margin:0 0 12px">${gm.length} game${gm.length===1?'':'s'} played since you started.${gm.length<15?` Progress becomes reliable at 15 games, so ${15-gm.length} to go.`:` ${done} of ${st.goals.length} goals reached.`}</p>
+    ${st.goals.map(x=>planRow(x,gm)).join('')}
+    <h5 style="margin:16px 0 6px">Habits to practise</h5>${habits.map((t,i)=>`<label class="habit"><input type="checkbox" data-habit="${i}" ${st.habits&&st.habits[i]?'checked':''}><span>${esc(t)}</span></label>`).join('')}
+    <button class="chip" type="button" data-plan="reset" style="margin-top:14px">Reset plan</button></div>`}
+function GOALS_OK(a){return Object.keys(GOALS).filter(k=>isFinite(GOALS[k].val(a)))}
+function planRow(x,gm){
+  const G=GOALS[x.k],cur=gm&&gm.length>=3?G.val(gm):NaN,span=(x.target-x.base)||1,p=isFinite(cur)?clamp((cur-x.base)/span*100,0,100):0,hit=isFinite(cur)&&gm.length>=15&&(G.dir>0?cur>=x.target:cur<=x.target);
+  return`<div class="plr"><div class="plh"><b>${G.l}</b><span>${planFmt(x.k,x.base)} → <b>${planFmt(x.k,x.target)}</b>${isFinite(cur)?` · now <b class="${hit?'up':''}">${planFmt(x.k,cur)}</b>`:''}${hit?' ✓':''}</span></div>${gm?`<i class="plb"><u style="width:${p}%"></u></i>`:''}${gm?'':`<small class="mute">${G.tips[0]}</small>`}</div>`}
+function planAct(el){const a=el.dataset.plan;
+  if(a==='start'){let g;try{g=JSON.parse(el.dataset.g)}catch(e){return}const last=ALL.filter(m=>!m.nr).reduce((t,m)=>Math.max(t,+dt(m)),0);planSet({v:1,start:Date.now(),since:last,mode:S.mode,goals:g,habits:{}})}
+  else if(a==='reset'){if(!confirm('Reset your improvement plan? Your progress so far will be cleared.'))return;planSet(null)}
+  renderActive()}
+document.addEventListener('click',e=>{const b=e.target.closest('#scout [data-plan]');if(b)planAct(b)});
+document.addEventListener('change',e=>{const c=e.target.closest('#scout [data-habit]');if(!c)return;const st=planGet();if(!st)return;(st.habits??={})[c.dataset.habit]=c.checked;planSet(st)});
+
 function analysis(ms){const el=$('#scout');if(ms.length<10){el.innerHTML=`<div class="card"><h2>Analysis needs 10 games</h2><p class="mute">This filter has ${ms.length}. Widen the mode, act or agent filter.</p></div>`;return}
   const g=agg(ms),good=[],bad=[],sum=(a,k)=>a.reduce((t,m)=>t+(m[k]||0),0),add=(list,title,why,tip)=>list.push({title,why,tip});
   const early=a=>pct(a.reduce((t,m)=>t+(m.dtb?.[0]||0),0),a.reduce((t,m)=>t+(m.dtb||[]).reduce((x,y)=>x+y,0),0));
@@ -1515,6 +1586,7 @@ function analysis(ms){const el=$('#scout');if(ms.length<10){el.innerHTML=`<div c
   const soft=t=>t.replace(/^(You|Opening|Too|Shots|Form)/,w=>w.toLowerCase());
   const head=bad[0]&&good[0]?`${good[0].title}, but ${soft(bad[0].title)}.`:good[0]?good[0].title+'.':bad[0]?bad[0].title+'.':'A balanced profile with no clear weak spot.';
   el.innerHTML=`<div class="card scout"><h2>${esc(head)}</h2><div class="scols">${col('Working for you',good,'up','Nothing stands out yet.')}${col('Costing you',bad,'dn','No clear weak spot.')}</div></div>
+  ${planCard(ms,skills)}
   <div class="g g2"><div class="card"><h3>Skill breakdown</h3>${skills.map(([l,v,t])=>`<div class="sig" style="--c:${v>=65?'var(--win)':v>=40?'var(--gold)':'var(--loss)'}"><div><span>${l} <span class="mute">${t}</span></span><b>${f(v)}</b></div><i><u style="width:${v}%"></u></i></div>`).join('')}</div>
   <div class="card"><h3>Practice plan</h3>${bad.slice(0,4).map(x=>`<div class="next"><b>${esc(x.title)}</b><span>${esc(x.tip)}</span></div>`).join('')||'<p class="mute">No clear weak spot to work on in this filter.</p>'}</div>
   ${versus}${form}
