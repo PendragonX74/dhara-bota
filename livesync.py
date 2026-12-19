@@ -23,6 +23,7 @@ ONLINE_FOR, KEEP_FOR, MAX_SESSIONS = 75, 6 * 3600, 5000   # 75 s: three missed 2
 CMD_TTL = 8                                     # a pick the helper hasn't collected within 8 s is dropped
 
 SESSIONS, _stats, _tasks, _miss = {}, {}, set(), {}
+_by_match = {}     # match id -> codes of the helpers that are live in it
 _refreshing = set()   # stats keys being re-fetched quietly (the old numbers stay on screen meanwhile)
 _sver = [0]        # bumps whenever some player's stats finish loading
 _purged = 0.0
@@ -64,8 +65,8 @@ def _rank(v):
     if not isinstance(v, dict):
         return None
     t = _i(v.get("tier"))
-    if t is None or t > 27:
-        return None
+    if t is None or t < 3 or t > 27:             # 0 = no rating read for this act (not played yet), not "Unranked":
+        return None                              # HenrikDev knows the rank they last held, so it takes over
     pk, ps = _i(v.get("peak")), v.get("peak_season")
     return dict(tier=t, rr=_i(v.get("rr")), place=_i(v.get("place")) or None,
                 peak=pk if pk and 3 <= pk <= 27 else None,
@@ -174,6 +175,10 @@ def accept(secret, snap, pick=None, ua=""):
         _purged = now
         for k in [k for k, s in SESSIONS.items() if now - s.seen > KEEP_FOR]:
             del SESSIONS[k]
+        for m in list(_by_match):
+            _by_match[m] &= SESSIONS.keys()
+            if not _by_match[m]:
+                del _by_match[m]
     code, sh = code_of(secret), _bind(secret)
     s = SESSIONS.get(code)
     if s and s.sh != sh:
@@ -207,6 +212,12 @@ def accept(secret, snap, pick=None, ua=""):
                 if s.ended and c.get("match_id") != s.ended["match_id"]:
                     s.ended = None               # a new lobby started: the old match summary goes away
                 s.live, s.left_live = c, None
+                mid = c.get("match_id")
+                if mid:                          # helpers in the same match can lend each other the round score
+                    _by_match.setdefault(mid, set()).add(code)
+                    for o in _by_match[mid]:
+                        if o != code and o in SESSIONS:
+                            SESSIONS[o].v += 1   # so their viewers pick up the new score
                 _kick(s)
             elif was_live:
                 _end(s, now)
@@ -269,6 +280,32 @@ def _player(p, scope, shorts):
     return q
 
 
+_FLIP = str.maketrans("WLwl", "LWlw")
+
+
+def _borrow(s, c):
+    """This helper sent no round score (its Riot client does not expose one). Another helper in the same match
+    may have it: the score is the same for everyone in the match, only "ally" and "enemy" swap between teams."""
+    mid = c.get("match_id")
+    me = next((p["puuid"] for p in c["players"] if p.get("me")), None)
+    if not mid or not me:
+        return None
+    for code in _by_match.get(mid, ()):
+        o = SESSIONS.get(code)
+        if o is None or o is s or not online(o) or _stale(o) or not o.live or o.live.get("match_id") != mid or not o.live.get("score"):
+            continue
+        mine = next((p for p in o.live["players"] if p["puuid"] == me), None)
+        if not mine:
+            continue
+        sc, same = o.live["score"], bool(mine.get("ally"))
+        flip = (lambda x: x) if same else (lambda x: {"attack": "defend", "defend": "attack"}.get(x))
+        return dict(score=dict(ally=sc["ally"] if same else sc["enemy"], enemy=sc["enemy"] if same else sc["ally"], kind=sc.get("kind")),
+                    rounds=(o.live.get("rounds") or "") if same else (o.live.get("rounds") or "").translate(_FLIP),
+                    round=o.live.get("round"), half=o.live.get("half"), swap=o.live.get("swap"),
+                    side=flip(o.live.get("side")), start_side=flip(o.live.get("start_side")))
+    return None
+
+
 def snapshot(s, roles, shorts=None):
     on, now = online(s), time.time()
     out = dict(v=ver(s), at=s.at, now=now, online=on, status=s.status if on else "agent_offline", stage=None, match_id=None,
@@ -284,6 +321,13 @@ def snapshot(s, roles, shorts=None):
         out.update(stage=c["stage"], match_id=c["match_id"], map_id=c["map_id"], queue=c["queue"], score=c["score"],
                    side=c["side"], start_side=c["start_side"], round=c["round"], half=c["half"], swap=c["swap"],
                    rounds=c["rounds"], phase_end=s.phase_end, players=[_player(p, _scope(c["queue"]), shorts) for p in c["players"]])
+        if c["score"] is None and c["stage"] == "In match":
+            b = _borrow(s, c)
+            if b:
+                out.update(score=b["score"], score_shared=True)
+                for k in ("rounds", "round", "half", "swap", "side", "start_side"):
+                    if not out.get(k) and b.get(k):
+                        out[k] = b[k]
     try:
         out["analysis"] = analysis.analyze(out, roles) if out["players"] else None
     except Exception as e:

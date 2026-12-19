@@ -337,6 +337,7 @@ body{background:var(--bg)!important}
 .mk{position:absolute;top:-9px;width:0;height:34px;border-left:2px solid #fff}.mk span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap;padding-bottom:2px}.mk.lb{border-color:#8b9098;height:24px;top:-4px}.mk.lb span{color:#8b9098;font-weight:600;transform:translateX(-100%);padding-right:5px}.mk.es{border-color:var(--ac2,#5ec8ff);border-left-width:3px}.mk.es span{color:var(--ac2,#5ec8ff);transform:none;padding-left:5px}.mk.sh{height:56px;border-color:#fff}.mk.sh span{top:100%;bottom:auto;padding:3px 0 0}
 .mmrg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}.mmrg small{display:block;color:var(--mute);font-size:12px}.mmrg b{display:block;font-size:20px;margin-top:2px}.mmrg span{font-size:12px;color:var(--mute)}.mmrrr{display:flex;gap:16px;align-items:baseline;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}.mmrrr b{font-size:22px;white-space:nowrap}.mmrrr span{font-size:13px;color:var(--mute)}
 @media(max-width:700px){.todp{grid-template-columns:1fr 1fr}.todp b{font-size:17px}.bodyc{flex-direction:column}.mmrg{grid-template-columns:1fr}.mmrrr{flex-direction:column;gap:6px}#insights .card[style*="span 2"]{grid-column:1/-1!important}}
+.lvr{margin-top:14px}.lvh{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}.pb.lv{grid-template-columns:92px 1fr 120px 1fr 92px}.pb.lv>b:first-child{text-align:right}.pb.lv>b:last-child{text-align:left}.pb.lv .l u{background:var(--win)}.pb.lv .r u{background:var(--loss)}.lvc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.lvc small{display:block;color:var(--mute);font-size:12px;margin-bottom:6px}.lvc .hlc{margin:0 6px 6px 0}.lvw{display:flex;gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.lvw>b{min-width:110px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvw .hlc{margin:0 6px 4px 0}@media(max-width:700px){.lvc{grid-template-columns:1fr}.lvw{flex-direction:column;gap:4px}.pb.lv{grid-template-columns:1fr 1fr}.pb.lv>span{grid-column:1/-1;order:-1;text-align:left}.pb.lv i{display:none}.pb.lv>b:first-child{text-align:left}.pb.lv>b:last-child{text-align:right}}
 .mxs{padding:18px 28px 6px}.mx-me{margin-top:6px;gap:26px}.mx-me small{display:block;font-size:11px;margin-top:2px}.hitb{display:inline-flex;width:84px;height:8px;border-radius:4px;overflow:hidden;background:#0003;vertical-align:middle;margin-right:8px}.hitb i{display:block;height:100%}.hitc{white-space:nowrap}#mbody .tabs{overflow-x:auto;white-space:nowrap;scrollbar-width:none}#mbody .tabs button{flex:none}@media(max-width:700px){.mx-st.mx-me{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}.mx-me div b{font-size:20px}.mxs{padding:14px 16px 4px}}.buy{display:inline-block;min-width:48px;text-align:center;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#ffffff12;color:#cfd6e2}.buy.Full{background:#3ddc9722;color:var(--win)}.buy.Eco{background:#ff465522;color:var(--loss)}.buy.Half{background:#f5c54222;color:var(--gold)}.buy.Pistol{background:#5cc8ff22;color:#5cc8ff}
 .ds{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(120deg,#ff465514,#5ec8ff10),var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:inherit;font:inherit;cursor:pointer;margin-bottom:16px;transition:border-color .15s,transform .15s}.ds[hidden]{display:none}
 .ds:hover{border-color:#ffffff33;transform:translateY(-1px)}
@@ -690,6 +691,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
   <div id="lvDodge"></div>
   <div class="card tm ally"><h3>Your team</h3><div id="lvA"></div></div>
   <div class="card tm enemy"><h3>Enemy team</h3><div id="lvE"></div></div>
+  <div class="card lvr" id="lvRead" hidden></div>
   </div>
 </div>
 <div id="modal" hidden><div class="mbox"><button class="x" id="mx">✕</button><div id="mbody"></div></div></div>
@@ -1148,7 +1150,7 @@ async function liveStart(){
         $('#lvSt').textContent='Reconnecting to helper…';await sleep(5000);continue}
       liveErr++;$('#lvSt').textContent='Connection problem · retrying…';await sleep(Math.min(15000,2000*liveErr))}}}
 function unlink(msg){liveStop();MEMCODE='';try{localStorage.removeItem('dh_code')}catch(e){}
-  LS=null;lastSig='';liveV=0;$('#liveDot').className='';for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvSide','lvRounds','lvMapName','lvMap'])$('#'+id).innerHTML='';
+  LS=null;lastSig='';liveV=0;$('#liveDot').className='';for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvSide','lvRounds','lvMapName','lvMap','lvRead'])$('#'+id).innerHTML='';$('#lvRead').hidden=true;
   $('#lvBanner').style.backgroundImage='';$('#lvSt').textContent='Connecting…';$('#lvSt').className='lvst';liveView();syncHomeBtn();$('#codeErr').textContent=msg||''}
 $('#codeIn').oninput=e=>{e.target.value=fmtCode(cleanCode(e.target.value))};
 $('#codeForm').onsubmit=async e=>{e.preventDefault();const c=cleanCode($('#codeIn').value),err=$('#codeErr'),b=e.target.querySelector('button');
@@ -1174,8 +1176,11 @@ async function demoStart(kind){
       stats:hidden?null:{state:'ready',rank:{tier:tiers[i],rr:(i*17)%100,place:null},peak:{tier:Math.min(27,tiers[i]+2),season:'e9a3'},
         recent:{games:10,kd,acs:150+(i*53)%150,adr:110+(i*29)%90,hs:12+(i*7)%20,kast:60+(i*11)%25,wr:35+(i*17)%35,
           form:Array.from({length:10},(_,j)=>[((i*5+j*3)%7)<4,'competitive']),agents:[{aid,name:'',n:4}]}}}});
-  const analysis=select?{dodge:{risk:62,level:'dodge',verdict:'Consider dodging',reasons:['Wide rank spread: 6 tiers between highest and lowest','3 Duelists locked in'],tips:[],locked:4}}
-    :{win:{p:.54,conf:'medium',ally:1480,enemy:1430,notes:['Avg rank: you +0.5 tiers']}};
+  const analysis=select?{dodge:{risk:62,level:'dodge',verdict:'Consider dodging',reasons:['Wide rank spread: 6 tiers between highest and lowest','3 Duelists locked in'],tips:[],locked:4},lobby:{ally:{tier:14.6,acs:201,kd:1.04,hs:19.5,kast:71,wr:52,known:4,size:5,comp:{Duelist:3,Sentinel:1}},enemy:{size:0,comp:{}},threats:[],watch:[{name:players[2].name,ally:true,tags:['Lost 4 of last 5','Mostly Reyna (8 of 10)'],rating:1380}]}}
+    :{win:{p:.54,conf:'medium',ally:1480,enemy:1430,notes:['Avg rank: you +0.5 tiers']},
+      lobby:{ally:{tier:14.6,acs:201,kd:1.04,hs:19.5,kast:71,wr:52,known:4,size:5,comp:{Duelist:1,Controller:1,Sentinel:1,Initiator:2}},enemy:{tier:14.1,acs:213,kd:1.09,hs:21.2,kast:72,wr:51,known:5,size:5,comp:{Duelist:2,Controller:1,Initiator:1,Sentinel:1}},
+        threats:[{puuid:'x',name:players[6].name,rating:1710,acs:262,kd:1.38,games:10},{puuid:'y',name:players[8].name,rating:1620,acs:231,kd:1.22,games:10}],
+        watch:[{name:players[6].name,ally:false,tags:['Won 4 of last 5','Mostly Jett (7 of 10)'],rating:1710},{name:players[2].name,ally:true,tags:['Lost 4 of last 5'],rating:1380},{name:players[8].name,ally:false,tags:['Level 44 with strong numbers','Peaked Diamond 1, now Platinum 2'],rating:1620}]}};
   LS={v:1,online:true,status:'live',stage:select?'Agent select':'In match',match_id:'demo',map_id:mp,queue:'competitive',
       score:select?null:{ally:7,enemy:5,kind:null},phase_end:null,players,analysis,
       start_side:'attack',side:select?'attack':'defend',round:select?null:13,half:select?null:2,swap:12,rounds:select?'':'WLWWLLWLWWLW'};
@@ -1226,6 +1231,23 @@ function roundStrip(s){
   if(q.length>sw){const h1=q.slice(0,sw);if(!h1.includes('?'))n.push(`First half ${[...h1].filter(c=>c==='W').length}–${[...h1].filter(c=>c==='L').length}`);
     if(res(q[sw]))n.push('Second pistol '+res(q[sw]))}
   return `<div class="rds">${tiles}</div>${n.length?`<div class="rdn">${n.join(' · ')}</div>`:''}`}
+/* ---- Live: what the lobby looks like as a whole (numbers come from the server's analysis) ---- */
+function lobbyCard(s){
+  const a=s.analysis,L=a&&a.lobby;if(!L||!s.players.length)return'';
+  const A=L.ally,E=L.enemy,haveE=E&&E.size>0,tn=t=>t==null?'–':(TN[Math.round(t)]||'–');
+  const pb=(l,x,y,fx)=>{const ok=v=>v!=null&&isFinite(v),m=Math.max(ok(x)?x:0,ok(y)?y:0)||1;return`<div class="pb lv"><b class="${ok(x)&&(!ok(y)||x>=y)?'hi':''}">${ok(x)?fx(x):'–'}</b><i class="l"><u style="width:${ok(x)?100*x/m:0}%"></u></i><span>${l}</span><i class="r"><u style="width:${ok(y)?100*y/m:0}%"></u></i><b class="${ok(y)&&(!ok(x)||y>=x)?'hi':''}">${ok(y)?fx(y):'–'}</b></div>`};
+  const rows=haveE?pb('Average rank',A.tier,E.tier,tn)+pb('ACS',A.acs,E.acs,v=>f(v))+pb('K/D',A.kd,E.kd,v=>f(v,2))+pb('Headshot %',A.hs,E.hs,v=>f(v,1)+'%')+pb('KAST',A.kast,E.kast,v=>f(v)+'%')+pb('Recent win rate',A.wr,E.wr,v=>f(v)+'%'):'';
+  const comp=t=>Object.entries(t.comp||{}).sort((x,y)=>y[1]-x[1]).map(([r,n])=>`<span class="hlc">${n} ${esc(r)}${n>1&&!/s$/.test(r)?'s':''}</span>`).join('')||'<span class="mute">not locked in yet</span>';
+  const tag=w=>`<div class="lvw"><b class="${w.ally?'lg':'lb'}">${esc(w.name)}</b><span>${w.tags.map(t=>`<span class="hlc">${esc(t)}</span>`).join('')}</span></div>`;
+  const th=(L.threats||[]).filter(t=>t.games>0);
+  const notes=a.win&&a.win.notes&&a.win.notes.length?a.win.notes:[];
+  return`<h3>Lobby read</h3>${rows?`<div class="lvh"><span class="lg">Your team</span><span class="lb">Enemy team</span></div>${rows}`:'<p class="mute">The enemy team appears once the match starts, then the two teams are compared here.</p>'}
+  <div class="lvc"><div><small>Your comp</small>${comp(A)}</div>${haveE?`<div><small>Enemy comp</small>${comp(E)}</div>`:''}</div>
+  ${th.length?`<h5 style="margin-top:18px">Biggest threats on the enemy team</h5>${th.map(t=>`<div class="lvw"><b class="lb">${esc(t.name)}</b><span class="mute">${t.acs?f(t.acs)+' ACS':''}${t.kd?' · '+f(t.kd,2)+' K/D':''} · last ${t.games} games</span></div>`).join('')}`:''}
+  ${L.watch&&L.watch.length?`<h5 style="margin-top:18px">Worth knowing</h5>${L.watch.map(tag).join('')}`:''}
+  ${notes.length?`<p class="note">Why the win estimate looks like this: ${notes.map(esc).join(' · ')}.</p>`:''}
+  <p class="note">Based on each player's last 10 games${s.queue==='competitive'?' in competitive':' in all modes'}. Flags state the number they are based on. Hidden players are left out of the averages.</p>`}
+
 function renderLive(s){
   const {phase_end,...rest}=s,sig=JSON.stringify(rest);if(sig===lastSig)return;lastSig=sig;
   const live=s.status==='live',has=s.players.length>0;
@@ -1237,13 +1259,14 @@ function renderLive(s){
   $('#lvMapName').textContent=has?mn:'';
   $('#lvMap').textContent=has&&s.queue?mLab(s.queue)+(s.queue==='competitive'?'':' · stats from all modes'):'';
   $('#lvBanner').style.backgroundImage=has&&mp&&mp.splash?`url(${mp.splash})`:'';
-  $('#lvScore').innerHTML=s.score?`<span class="lg">${s.score.ally}</span> <span class="mute">:</span> <span class="lb">${s.score.enemy}</span>`:'';
+  $('#lvScore').innerHTML=s.score?`<span class="lg">${s.score.ally}</span> <span class="mute">:</span> <span class="lb">${s.score.enemy}</span>`+(s.score_shared?` <small class="mute" style="font-size:11px" title="Your helper cannot read the round score, so it comes from another helper in the same match">via another helper</small>`:''):'';
   $('#lvSide').innerHTML=sideChip(s);
   $('#lvRounds').innerHTML=live?roundStrip(s):'';
   $('#lvWin').innerHTML=winBar(s.analysis);
   $('#lvDodge').innerHTML=dodgeTag(s.analysis);
   $('#lvA').innerHTML=(!live&&!has?endCard(s):'')+liveTeam(s.players.filter(p=>p.ally),s.ended&&!live?'Your next lobby shows up here when agent select starts.':'Waiting for a lobby…');
-  $('#lvE').innerHTML=liveTeam(s.players.filter(p=>!p.ally),'The enemy team appears once the match starts.')}
+  $('#lvE').innerHTML=liveTeam(s.players.filter(p=>!p.ally),'The enemy team appears once the match starts.');
+  const rd=lobbyCard(s);$('#lvRead').innerHTML=rd;$('#lvRead').hidden=!rd}
 
 const setTh=()=>document.documentElement.style.setProperty('--th',document.querySelector('.top').offsetHeight+'px');addEventListener('resize',setTh);setTh();
 const QS=new URLSearchParams(location.search),pre=QS.get('id');if(pre&&pre.includes('#')){const i=pre.lastIndexOf('#');go(pre.slice(0,i),pre.slice(i+1))
@@ -1410,6 +1433,47 @@ function playByMode(){const o={};ALL.forEach(m=>o[grp(m.mode)]=(o[grp(m.mode)]||
   return`<div class="rec" style="grid-column:1/-1"><span>Full playtime, all modes</span><b>${long(tot)}</b>${e.map(([k,v])=>`<div class="irow"><span>${esc(mLab(k))}</span><i><u style="width:${pct(v,tot)||0}%"></u></i><b>${long(v)}</b></div>`).join('')}<small>From the ${ALL.length} games loaded so far (up to ${MAX}). Your in-game total can be higher.</small></div>`}
 
 /* ---- Analysis tab: rule-based read of the filtered games ---- */
+/* ---- Analysis: the deeper, personal part. Every line is plain arithmetic on your own games, with the sample size shown. ---- */
+function deeper(ms){
+  const g=agg(ms),ovr=g.win,out=[],sums=(a,k)=>a.reduce((t,m)=>t+(m[k]||0),0),H=36e5,gap=(a,b)=>dt(b)-dt(a)-(a.len||0);
+  const cell=(a,fx)=>a.length>=4?fx(agg(a)):'<span class="mute">too few</span>';
+  /* 1. what happens after a win and after a loss, within the same sitting */
+  const seq=[...ms].filter(m=>m.win!=null).sort((a,b)=>dt(a)-dt(b)),cat={w:[],l1:[],l2:[]};
+  for(let i=1;i<seq.length;i++){const p=seq[i-1],c=seq[i];if(gap(p,c)>H)continue;
+    if(p.win){cat.w.push(c);continue}
+    let k=1,j=i-2;while(j>=0&&seq[j].win===false&&gap(seq[j],seq[j+1])<=H){k++;j--}(k>=2?cat.l2:cat.l1).push(c)}
+  const mom=[['Right after a win',cat.w],['After one loss',cat.l1],['After 2+ losses in a row',cat.l2]];
+  const momCard=cat.w.length+cat.l1.length+cat.l2.length>=12?`<div class="card"><h3>After a win, after a loss</h3><div class="sc"><table><tr><th>The next game</th><th>Games</th><th>Win %</th><th>ACS</th><th>K/D</th></tr>${mom.map(([l,a])=>`<tr><td>${l}</td><td>${a.length}</td><td>${cell(a,x=>`<b class="${x.win>=ovr?'up':'dn'}">${f(x.win)}%</b>`)}</td><td>${cell(a,x=>f(x.acs))}</td><td>${cell(a,x=>f(x.kd,2))}</td></tr>`).join('')}</table></div><p class="note">Only counts games started within an hour of the last one ending. Your overall win rate here is ${f(ovr)}%.</p></div>`:'';
+  if(cat.l2.length>=8&&isFinite(agg(cat.l2).win)){const w=agg(cat.l2).win,d=w-ovr;
+    if(d<=-10)out.push([Math.abs(d),`After two losses in a row you win ${f(w)}% of your next games (${cat.l2.length} games) against ${f(ovr)}% overall. That is where your results drop, so a break after the second loss is worth trying.`]);
+    else if(d>=10)out.push([d,`You bounce back well: after two losses in a row you win ${f(w)}% of the next games (${cat.l2.length} games) against ${f(ovr)}% overall.`])}
+  /* 2. how you do against the lobbies you actually play in */
+  const zs=ms.filter(m=>m.z!=null),above=zs.filter(m=>m.z>0).length,zavg=zs.length?zs.reduce((t,m)=>t+m.z,0)/zs.length:null;
+  const zBy=key=>{const o={};zs.forEach(m=>(o[m[key]||'Unknown']??=[]).push(m));return Object.entries(o).filter(([,v])=>v.length>=4).map(([k,v])=>({k,n:v.length,beat:100*v.filter(m=>m.z>0).length/v.length,z:v.reduce((t,m)=>t+m.z,0)/v.length})).sort((a,b)=>b.z-a.z)};
+  const pick=l=>l.length<=5?l:[...l.slice(0,3),...l.slice(-2)];
+  const zt=(title,l)=>l.length>=2?`<div><h5>${title}</h5><div class="sc"><table><tr><th></th><th>Games</th><th>Beat lobby</th><th>vs lobby</th></tr>${pick(l).map(x=>`<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${f(x.beat)}%</td><td class="${x.z>=0?'up':'dn'}">${x.z>=0?'+':''}${f(x.z,2)}</td></tr>`).join('')}</table></div></div>`:'';
+  const lobCard=zs.length>=15?`<div class="card" style="grid-column:1/-1"><h3>Against your own lobbies</h3><div class="mmrg" style="margin-top:6px"><div><small>Games you out-performed the lobby</small><b>${f(100*above/zs.length)}%</b><span>${above} of ${zs.length}</span></div><div><small>Average against the lobby</small><b class="${zavg>=0?'up':'dn'}">${zavg>=0?'+':''}${f(zavg,2)}</b><span>0 is a typical player in your lobbies</span></div></div><div class="g g2" style="margin-top:14px">${zt('By agent',zBy('agent'))}${zt('By map',zBy('map'))}</div><p class="note">Each game scores you against the 9 other players in that match on ACS, damage and K/D together. +1 is about one standard deviation above them. It tells you more than win rate, because a win can be carried and a loss can be your best game.</p></div>`:'';
+  const ag=zBy('agent'),topz=ag[0],lowz=ag[ag.length-1];
+  if(topz&&topz.z>=.35&&topz.beat>=60)out.push([topz.z*20,`${topz.k} is your strongest agent against the lobby: you out-perform the other players in ${f(topz.beat)}% of ${topz.n} games.`]);
+  if(lowz&&lowz.n>=6&&lowz.z<=-.3&&lowz!==topz)out.push([-lowz.z*20,`On ${lowz.k} you out-perform the lobby in only ${f(lowz.beat)}% of ${lowz.n} games, your weakest by that measure.`]);
+  /* 3. agent on map */
+  const combo=by(ms.map(m=>({...m,ac:`${m.agent} on ${m.map}`})),'ac').filter(x=>x[1].n>=4&&isFinite(x[1].win)).sort((a,b)=>b[1].win-a[1].win);
+  const comboCard=combo.length>=2?`<div class="card"><h3>Agent and map together</h3><div class="sc"><table><tr><th></th><th>Games</th><th>Win %</th><th>ACS</th></tr>${pick(combo.map(x=>({k:x[0],a:x[1]}))).map(x=>`<tr><td>${esc(x.k)}</td><td>${x.a.n}</td><td class="${x.a.win>=50?'up':'dn'}">${f(x.a.win)}%</td><td>${f(x.a.acs)}</td></tr>`).join('')}</table></div><p class="note">Best three and weakest two pairings with at least 4 games.</p></div>`:'';
+  if(combo.length>=2){const w=combo[combo.length-1];if(w[1].n>=5&&w[1].win<=ovr-20)out.push([ovr-w[1].win,`${w[0]} is a trap pairing for you: ${f(w[1].win)}% wins over ${w[1].n} games against ${f(ovr)}% overall.`])}
+  /* 4. teamwork and clutch numbers */
+  const vm=ms.filter(m=>m.vs&&Object.keys(m.vs).length),deaths=sums(vm,'d'),traded=vm.reduce((t,m)=>t+Object.values(m.vs).reduce((x,v)=>x+(v[4]||0),0),0),gave=vm.reduce((t,m)=>t+Object.values(m.vs).reduce((x,v)=>x+(v[5]||0),0),0),withVs=traded+gave>0?vm.length:0;
+  const multi=sums(ms,'k3')+sums(ms,'k4')+sums(ms,'k5'),clutch=ms.filter(m=>m.cl>0).length,flaw=sums(ms,'flaw');
+  const tw=withVs>=15&&deaths>=50?`<div class="card"><h3>Teamwork and big rounds</h3><div class="mmrg" style="grid-template-columns:repeat(2,1fr);margin-top:6px"><div><small>Your deaths a teammate traded</small><b>${f(100*traded/deaths)}%</b><span>${traded} of ${deaths}</span></div><div><small>Teammate deaths you traded</small><b>${f(gave/withVs,1)}</b><span>per game</span></div><div><small>Rounds with 3+ kills</small><b>${f(multi/ms.length,1)}</b><span>per game, ${multi} in all</span></div><div><small>Games with a clutch won</small><b>${f(100*clutch/ms.length)}%</b><span>${clutch} of ${ms.length}</span></div></div><p class="note">A trade is a kill on the player who just killed your teammate, within 5 seconds. ${flaw?`You also won ${flaw} flawless rounds, where nobody on your team died.`:''}</p></div>`:'';
+  if(tw&&deaths>=50&&100*traded/deaths<=28)out.push([28-100*traded/deaths,`Only ${f(100*traded/deaths)}% of your deaths get traded (${traded} of ${deaths}). That often means you take fights further from your team than they can follow.`]);
+  /* 5. times of day and long sittings */
+  const blocks=[['morning',5,12],['afternoon',12,17],['evening',17,22],['late night',22,29]].map(([l,a,b])=>[l,ms.filter(m=>{let h=dt(m).getHours();if(h<5)h+=24;return h>=a&&h<b&&m.win!=null})]).filter(([,a])=>a.length>=12);
+  blocks.forEach(([l,a])=>{const w=agg(a).win,d=w-ovr;if(Math.abs(d)>=10)out.push([Math.abs(d),`Your ${l} games win ${f(w)}% (${a.length} games) against ${f(ovr)}% overall${d<0?', so that is the time to play less ranked':', so that is your best time to queue'}.`])});
+  const ord=[...ms].sort((a,b)=>dt(a)-dt(b));let n=0,end=0;const late=[];ord.forEach(m=>{const t=dt(m).getTime();n=t-end<H?n+1:1;end=t+(m.len||0);if(n>=5&&m.win!=null)late.push(m)});
+  if(late.length>=8){const w=agg(late).win,d=w-ovr;if(d<=-10)out.push([Math.abs(d),`From the fifth game of a sitting on, you win ${f(w)}% (${late.length} games) against ${f(ovr)}% overall. Stopping at four would have saved you rating.`])}
+  out.sort((a,b)=>b[0]-a[0]);
+  const read=`<div class="card scout" style="grid-column:1/-1"><h3>What the numbers say about you</h3>${out.length?out.slice(0,5).map(x=>`<div class="next"><span>${esc(x[1])}</span></div>`).join(''):'<p class="mute">Nothing stands out strongly yet. The lines below fill in as you play more games, because each one needs a clear gap and enough games behind it.</p>'}</div>`;
+  return`<div class="g g2" style="margin-top:14px">${read}${momCard}${comboCard}${lobCard}${tw}</div>`}
+
 function analysis(ms){const el=$('#scout');if(ms.length<10){el.innerHTML=`<div class="card"><h2>Analysis needs 10 games</h2><p class="mute">This filter has ${ms.length}. Widen the mode, act or agent filter.</p></div>`;return}
   const g=agg(ms),good=[],bad=[],sum=(a,k)=>a.reduce((t,m)=>t+(m[k]||0),0),add=(list,title,why,tip)=>list.push({title,why,tip});
   const early=a=>pct(a.reduce((t,m)=>t+(m.dtb?.[0]||0),0),a.reduce((t,m)=>t+(m.dtb||[]).reduce((x,y)=>x+y,0),0));
@@ -1457,6 +1521,7 @@ function analysis(ms){const el=$('#scout');if(ms.length<10){el.innerHTML=`<div c
   <div class="card"><h3>How long you play in one sitting</h3>${rowsFrom([['Games 1–2',slot[0]],['Games 3–4',slot[1]],['Game 5 onward',slot[2]]])}</div>
   <div class="card"><h3>Time of day</h3>${rowsFrom(when)}</div></div>
   ${maps_?`<div class="card mt"><h3>Map by map</h3><div class="sc"><table><tr><th>Map</th><th>Win % (games)</th><th>Best agent</th><th>Most kills at</th><th>Most deaths at</th></tr>${maps_}</table></div></div>`:''}
+  ${deeper(ms)}
   <p class="note">Worked out by fixed rules from ${ms.length} games in this filter. It is not an AI model, and small samples can mislead.</p>`}
 
 /* ---- shareable player card (1200x630 PNG) ---- */

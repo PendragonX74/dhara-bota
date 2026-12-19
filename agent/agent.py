@@ -39,7 +39,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SERVER = os.environ.get("DHARA_SERVER", "https://dhara-bota.vercel.app/").rstrip("/")   # <- your website
 APP = "Dhara Bota"
-VERSION = "1.2.4"
+VERSION = "1.2.5"
 UA = f"DharaBota/{VERSION}"
 # Agent picking has real account-ban risk, so it is OFF by default, switches itself off on every restart, and
 # needs a big warning + a ticked box before it can be turned on. One build with this feature goes to everyone.
@@ -451,7 +451,8 @@ class Riot:
             return {}
         act, starts = cur
         now = time.time()
-        need = [u for u in puuids if not (u in self.mmr and now - self.mmr[u][0] < 900)]
+        ttl = lambda u: 90 if u == c["me"] else 600         # your RR moves after every game, others rarely mid-session
+        need = [u for u in puuids if not (u in self.mmr and now - self.mmr[u][0] < ttl(u))]
         if need:
             def one(u):
                 try:
@@ -462,12 +463,17 @@ class Riot:
             with ThreadPoolExecutor(5) as ex:
                 for u, d in ex.map(one, need):
                     if not isinstance(d, dict):
-                        self.mmr[u] = (now - 840, None)     # failed: HenrikDev covers it, retry in a minute
+                        self.mmr[u] = (now - ttl(u) + 60, None)     # failed: HenrikDev covers it, retry in a minute
                         continue
                     seasons = ((d.get("QueueSkills") or {}).get("competitive") or {}).get("SeasonalInfoBySeasonID") or {}
                     si = next((v for k, v in seasons.items() if k.lower() == act), None) or {}
                     tier = si.get("CompetitiveTier") or 0
                     rr, lb = si.get("RankedRating"), si.get("LeaderboardRank")
+                    if not tier:                                # nothing played in this act yet: the client still shows the rank
+                        lu = d.get("LatestCompetitiveUpdate") or {}     # they ended their last game on, so read that one
+                        t2 = lu.get("TierAfterUpdate")
+                        if isinstance(t2, int) and t2 >= 3:
+                            tier, rr = t2, lu.get("RankedRatingAfterUpdate")
                     pt, ps = self.peak(seasons, starts)
                     self.mmr[u] = (now, dict(tier=int(tier), rr=rr if tier and isinstance(rr, int) else None,
                                              place=lb if isinstance(lb, int) and lb > 0 else None, peak=pt, peak_season=ps))
@@ -540,8 +546,16 @@ class Riot:
         """Round score from your own presence (the only place the client exposes it). Looks at the top level and
         one level down, like matchmaking(), so a changed presence layout doesn't silently lose it."""
         d = self.presence(c)
-        parts = [d] + [v for v in d.values() if isinstance(v, dict)] if d else []
-        get = lambda k: next((x[k] for x in parts if x.get(k) is not None), None)
+        parts = []
+        def walk(x, depth=0):                                   # every nested dict, up to 5 levels down
+            if isinstance(x, dict) and depth < 5:
+                parts.append(x)
+                for v in x.values():
+                    walk(v, depth + 1)
+        walk(d)
+        def get(k):
+            k = k.lower()                                       # key case can differ between client versions
+            return next((v for x in parts for kk, v in x.items() if kk.lower() == k and v is not None), None)
         a, e = get("partyOwnerMatchScoreAllyTeam"), get("partyOwnerMatchScoreEnemyTeam")
         if isinstance(a, int) and isinstance(e, int) and not isinstance(a, bool) and not isinstance(e, bool):
             return dict(ally=a, enemy=e, kind=get("gameScoreType"))

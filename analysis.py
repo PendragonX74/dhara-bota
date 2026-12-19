@@ -137,6 +137,79 @@ def dodge_check(ally, roles):
                 reasons=why or ["No red flags in the data we can see"], tips=tips, locked=len(locked))
 
 
+def _tier_name(t):
+    n = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"]
+    if t is None or t < 3:
+        return "Unranked"
+    return "Radiant" if t >= 27 else f"{n[(t - 3) // 3]} {(t - 3) % 3 + 1}"
+
+
+def _team(ps, roles, in_match):
+    vis = [p for p in ps if not p.get("hidden")]
+    recs = [r for r in ((p.get("stats") or {}).get("recent") for p in vis) if r and r.get("games")]
+    ranks = [x for x in (rank_pts(*_tier_rr(p)) for p in vis) if x is not None]
+    comp = {}
+    for p in ps:
+        if p.get("agent_id") and (in_match or p.get("sel") == "locked"):
+            role = roles.get(p["agent_id"])
+            if role:
+                comp[role] = comp.get(role, 0) + 1
+    w = lambda k: _mean(r[k] for r in recs if r.get(k) is not None)
+    return dict(tier=(_mean(ranks) / 100 + 3) if ranks else None, acs=w("acs"), kd=w("kd"), hs=w("hs"), kast=w("kast"),
+                wr=w("wr"), known=len(recs), size=len(ps), comp=comp)
+
+
+def _tags(p, ref, r):
+    """Short, factual flags about one player. Each one states the number it is based on."""
+    s = p.get("stats") or {}
+    rec = s.get("recent") or {}
+    out = []
+    g = rec.get("games", 0)
+    if g >= 5:
+        form = [f[0] for f in (rec.get("form") or [])[:5] if f and f[0] is not None]
+        if len(form) >= 5:
+            w = sum(1 for x in form if x)
+            if w >= 4:
+                out.append(f"Won {w} of last 5")
+            elif w <= 1:
+                out.append(f"Lost {5 - w} of last 5")
+        ag = (rec.get("agents") or [None])[0]
+        if ag and g >= 6 and ag["n"] / g >= 0.7:
+            out.append(f"Mostly {ag['name']} ({ag['n']} of {g})")
+        if rec.get("hs") is not None and rec["hs"] >= 30:
+            out.append(f"{rec['hs']:.0f}% headshots")
+        if r["conf"] > 0.5 and r["perf"] >= 100:
+            out.append("Playing above their rank")
+        elif r["conf"] > 0.5 and r["perf"] <= -100:
+            out.append("Playing below their rank")
+        lvl = p.get("level")
+        if lvl is not None and lvl <= 60 and ref["acs"] and rec.get("acs") and rec["acs"] >= 1.2 * ref["acs"] and rec.get("kd", 0) >= 1.2:
+            out.append(f"Level {lvl} with strong numbers")
+    pk, cur = (s.get("peak") or {}).get("tier"), _tier_rr(p)[0]
+    if pk and cur and cur >= 3 and pk - cur >= 4:
+        out.append(f"Peaked {_tier_name(pk)}, now {_tier_name(cur)}")
+    return out
+
+
+def lobby_read(ally, enemy, roles, in_match):
+    ref = lobby_refs(ally + enemy)
+    rated = [(p, rate(p, ref)) for p in ally + enemy]
+    watch = []
+    for p, r in rated:
+        if p.get("hidden") or p.get("me"):
+            continue
+        t = _tags(p, ref, r)
+        if t:
+            watch.append(dict(puuid=p.get("puuid"), name=p.get("name") or "?", ally=bool(p.get("ally")), tags=t, rating=round(r["rating"])))
+    watch.sort(key=lambda w: (-len(w["tags"]), -w["rating"]))
+    threats = []
+    for p, r in sorted((x for x in rated if not x[0].get("ally") and not x[0].get("hidden")), key=lambda x: -x[1]["rating"])[:3]:
+        rec = (p.get("stats") or {}).get("recent") or {}
+        threats.append(dict(puuid=p.get("puuid"), name=p.get("name") or "?", rating=round(r["rating"]),
+                            acs=rec.get("acs"), kd=rec.get("kd"), games=rec.get("games", 0)))
+    return dict(ally=_team(ally, roles, in_match), enemy=_team(enemy, roles, in_match), watch=watch[:8], threats=threats)
+
+
 def analyze(snap, roles):
     ps = snap.get("players") or []
     ally = [p for p in ps if p.get("ally")]
@@ -146,4 +219,6 @@ def analyze(snap, roles):
         out["dodge"] = dodge_check(ally, roles)
     if ally and enemy:
         out["win"] = win_probability(ally, enemy)
+    if ally:
+        out["lobby"] = lobby_read(ally, enemy, roles, snap.get("stage") == "In match")
     return out
