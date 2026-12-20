@@ -39,7 +39,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SERVER = os.environ.get("DHARA_SERVER", "https://dhara-bota.vercel.app/").rstrip("/")   # <- your website
 APP = "Dhara Bota"
-VERSION = "1.2.5"
+VERSION = "1.2.6"
 UA = f"DharaBota/{VERSION}"
 # Agent picking has real account-ban risk, so it is OFF by default, switches itself off on every restart, and
 # needs a big warning + a ticked box before it can be turned on. One build with this feature goes to everyone.
@@ -72,6 +72,7 @@ BASE_AGENTS = {"9f0d8ba9-4140-b941-57d3-a7ad57c6b417",   # Brimstone
                "eb93336a-449b-9c1b-0a54-a891f7921d69",   # Phoenix
                "569fdd95-4d10-43ab-ca70-79becc718b46",   # Sage
                "320b2a48-4d9b-a075-30f1-1f93a9b638fa"}   # Sova
+TOAST = {"on": True}                                     # tray switch: a small Windows notice when a match ends
 PICK = {"on": False, "ctrl": "", "dirty": False}         # loaded from the config file in main()
 KICK = threading.Event()                                 # wakes the sync loop early (after a pick, or a setting change)
 PAUSED = threading.Event()                               # tray switch: while set, nothing is read from the game or sent
@@ -758,6 +759,7 @@ def sync_loop(secret, riot, icon, stop):
     web = requests.Session()
     web.headers["User-Agent"] = UA
     sent, last_push, fails, shown, last_state = None, 0.0, 0, None, None
+    last_score = None                                        # newest round score seen while in a match
 
     def pick_state():
         if not (ALLOW_PICKING and PICK["on"]):
@@ -826,8 +828,23 @@ def sync_loop(secret, riot, icon, stop):
                     miss = 0
                     GAME["live"] = snap["status"] == "live"
                     state = snap["status"] + (":" + str(snap.get("stage")) if snap["status"] == "live" else "")
+                    if snap["status"] == "live" and snap.get("stage") == "In match":
+                        sc = snap.get("score")
+                        if isinstance(sc, dict) and sc.get("ally") is not None and sc.get("enemy") is not None:
+                            last_score = (sc["ally"], sc["enemy"])
                     if state != last_state:
                         log.info("state: %s", state)
+                        if last_state == "live:In match" and state != last_state and TOAST["on"]:
+                            try:                             # the match just ended: one short notice, never while playing
+                                if last_score and last_score[0] != last_score[1]:
+                                    a, e = last_score
+                                    icon.notify(f"{'Victory' if a > e else 'Defeat'} {a}-{e}. Full analysis on the website.", APP)
+                                else:
+                                    icon.notify("Match over. Full analysis on the website.", APP)
+                            except Exception:
+                                pass                         # a notice that cannot show must never stop the sync
+                        if state == "live:Agent select" or snap["status"] != "live":
+                            last_score = None
                         last_state = state
                     wait = 10 if snap["status"] == "no_client" else 3 if snap["status"] == "live" else 5
                     if ALLOW_PICKING and PICK["on"] and riot.pre_mid:
@@ -1599,6 +1616,10 @@ def main():
         ui.request_quit()
         icon.stop()
 
+    def toggle_toast():
+        TOAST["on"] = not TOAST["on"]
+        log.info("match result notice: %s", TOAST["on"])
+
     def toggle_pause():
         if PAUSED.is_set():
             PAUSED.clear()
@@ -1628,6 +1649,7 @@ def main():
         items.append(pystray.MenuItem(lambda item: f"Agent picking: {'On' if PICK['on'] else 'Off'}",
                                       lambda: ui.show_pick()))
     items += [
+        pystray.MenuItem("Match result notice", toggle_toast, checked=lambda item: TOAST["on"]),
         pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_on()),
         pystray.MenuItem("Open log folder", open_logs),
         pystray.Menu.SEPARATOR,

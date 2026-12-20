@@ -1,11 +1,11 @@
 {
   "friends": {
-    "version": "1.2.5",
+    "version": "1.2.6",
     "url": "https://github.com/PendragonX74/dhara-bota/releases/latest/download/DharaBota.exe",
-    "sha256": "c66f5c501e27eef4efd0747791f3a74b7bce20a6761208b42b6087a8460b5acd",
-    "size": 20805492,
-    "notes": "Fixes ranks for players who haven't played this act, refreshes your own rank every 90 seconds, and finds the live round score more reliably.",
-    "sig": "m9jQDgvfrQM30q7rOPxjnJ+HO2uDqqxFOBCYwboxbisclM1HAmSDG+4BeX/5fT5clSJTP6PBQHMSSHBRXv65Cg=="
+    "sha256": "ad1f183c9e33a7080a73bbd333e13853333e39ead20ccdc8bf48163f682fc0d4",
+    "size": 20806114,
+    "notes": "",
+    "sig": "aVfPu/cLEHT7sYXy76Je1eO19fhb+PHdLZmJ9nTaZ5WqmUnPToJoSjI50TGAo0NPjSaDKW6+ay6Xia6rOXcqCQ=="
   },
-  "_agent_src": "c79e6e2a0797242592e512a66b9288c73cc36a8b84bedaaad62640844b84ab97"
+  "_agent_src": "5940334c1ce52f9ee3939f84e515a4418b2887c85840f64dc450875d72ffe2a4"
 }
