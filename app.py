@@ -272,6 +272,22 @@ async def career(region: str, puuid: str, fresh: bool = False):
     val = await cached(f"career:{puuid}", 900, lambda: henrik.get_stored_matches(region, puuid), career_summary, fresh)
     return cdn(val, 600, fresh)
 
+def act_games(d):
+    """Competitive games played per act, from the rank record. Counts games whose match data is missing."""
+    out = {}
+    for s in (d or {}).get("seasonal") or []:
+        act = (s.get("season") or {}).get("short")
+        if act:
+            out[act] = s.get("games") or 0
+    return {"acts": out}
+
+@app.get("/api/acts")
+async def acts(region: str, puuid: str, fresh: bool = False):
+    if not livesync.UUID.match(puuid) or region not in livesync.REGIONS:
+        raise HTTPException(400, "Bad request")
+    val = await cached(f"acts:{puuid}", 900, lambda: henrik.get_rank_record(region, puuid), act_games, fresh)
+    return cdn(val, 600, fresh)
+
 def ffa_board(m):
     """Deathmatch: one leaderboard and a flat kill list. There are no rounds and no teams."""
     md = m["metadata"]

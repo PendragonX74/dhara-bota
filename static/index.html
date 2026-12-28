@@ -553,8 +553,8 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 .lvnh{margin:clamp(14px,3vh,28px) 0 12px}
 .steps svg{height:clamp(64px,14vh,112px);margin-bottom:10px}
 .steps p{margin:4px 0 12px}
-.lvdemo{margin-top:clamp(10px,2.2vh,20px);font-size:13px;color:var(--mute)}
-.lvdemo button{background:none;border:0;padding:0 2px;color:var(--tx);text-decoration:underline;text-underline-offset:3px}.lvdemo button:hover{color:var(--ac)}
+
+
 @media(min-width:701px){
  #pgLive:not([hidden]):has(#lvSetup:not([hidden])){height:100vh;height:100dvh;padding-bottom:0!important;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
  html:has(#pgLive:not([hidden]) #lvSetup:not([hidden])),body:has(#pgLive:not([hidden]) #lvSetup:not([hidden])){overflow:hidden}
@@ -678,6 +678,8 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 .ip{border-radius:18px;background:linear-gradient(180deg,#161920,#12141a)}.ip .ipn{background:color-mix(in srgb,var(--ac) 18%,transparent);border-color:transparent;color:var(--ac)}
 .tgr{position:relative;display:grid;place-items:center;flex:none}.tgr b{position:absolute;font-size:13px}.tg .tgh{align-items:center;gap:14px}.tg .tgh>div:nth-child(2){flex:1}.hit{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--win);border:1px solid var(--win);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 @media(max-width:900px){.co-hero{grid-template-columns:1fr;padding:24px 20px}.co-wg{grid-template-columns:1fr 1fr}.co-s b{font-size:24px}}
+.pickgo{display:flex;justify-content:center;margin:14px 0;padding:12px 18px;border-radius:10px;background:var(--ac);color:#fff;font-weight:800;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+@media(min-width:701px){.pickgo{width:max-content;margin-left:auto}}
 </style></head><body>
 <div class="top"><div class="topin"><div class="logo" id="logoHome" role="link" tabindex="0" aria-label="Dhara Bota home" title="Home"><i></i>DHARA <b>BOTA</b></div>
 <nav class="nav"><button type="button" data-pg="lookup" class="on" onclick="showPage('lookup')">Lookup</button><button type="button" data-pg="live" onclick="showPage('live')">Live<i id="liveDot"></i></button></nav>
@@ -723,6 +725,7 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
 <div data-p="matches" hidden><div class="card"><div class="sc" id="hist"></div><p><button class="chip" id="more">Show more</button></p></div></div>
 </div></div>
 <div class="wrap" id="pgLive" hidden>
+  <a class="pickgo" href="/pick">Agent select &rarr;</a>
   <section class="lvsetup" id="lvSetup" hidden>
     <span class="lvst">Live match</span><h2>See your lobby live, on any device</h2>
     <p>A tiny helper on your gaming PC sends your lobby to this site. Type its code here, on your phone, tablet or second screen.</p>
@@ -737,7 +740,6 @@ button.share{cursor:pointer;color:var(--tx);border-color:#ffffff40;font-weight:7
       <li><svg viewBox="0 0 240 120" role="img" aria-label="Copy the code and paste it in the box"><rect x="14" y="12" width="116" height="96" rx="8" fill="#15171a" stroke="#25282d"/><text x="26" y="32" fill="#8b9098" font-size="7" font-family="sans-serif" letter-spacing="1">YOUR LINK CODE</text><rect x="26" y="40" width="92" height="26" rx="5" fill="#0f1012" stroke="#25282d"/><text x="72" y="58" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="sans-serif" letter-spacing="1">ABCD-EFGH</text><rect x="26" y="76" width="92" height="22" rx="6" fill="#ff4655"/><text x="72" y="91" fill="#fff" font-size="9" font-weight="700" text-anchor="middle" font-family="sans-serif">Copy code</text><path d="M138 60h24m-7-7 7 7-7 7" stroke="#8b9098" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="172" y="46" width="58" height="28" rx="7" fill="#15171a" stroke="#ff4655"/><text x="201" y="63" fill="#fff" font-size="8" font-weight="700" text-anchor="middle" font-family="sans-serif" letter-spacing=".5">ABCD-EFGH</text></svg>
         <b>3 · Copy the code</b><p>Press <b>Copy code</b> and paste it in the box above. This device remembers it.</p></li>
     </ol>
-    <div class="lvdemo">Want to see how it looks first? Preview a sample lobby: <button type="button" data-demo="match">In a match</button> <button type="button" data-demo="select">Agent select</button></div>
   </section>
   <div id="lvMain" hidden>
   <div class="lvbar" id="lvBar"><i class="d"></i><span id="lvBarTx">Connecting…</span><code id="lvCodeTx"></code><button type="button" id="lvUnlink">Unlink</button></div>
@@ -812,7 +814,7 @@ async function search(name,tag,fresh){reset();loadAssets();const my=token;$('#la
   catch(e){if(my===token){$('#skel').hidden=true;prog(0);msg(e.message==='Not found'?`No player found for ${name}#${tag}. Check the spelling and tag.`:e.message,'err')}return}
   if(my!==token)return;$('#skel').hidden=true;const a=P.account;(P.rr||[]).forEach(x=>RRM[x.id]=x);
   saveRecent();history.replaceState(null,'','?id='+encodeURIComponent(`${a.name}#${a.tag}`));$('#main').hidden=false;hero();$('#skMain').hidden=false;
-  FRESH=!!fresh;loadCareer(my);
+  FRESH=!!fresh;loadCareer(my);loadActs();
   await loadHistory(my,MAX)}
 
 /* the whole history loads by default; the first pages show up while the rest keeps streaming in */
@@ -1086,7 +1088,7 @@ function records(ms){const pick=(fn,mx=true)=>ms.reduce((b,m)=>(mx?fn(m)>fn(b):f
   const rm=ms.filter(m=>rrOf(m.id)!=null);if(rm.length){R.push(['Biggest RR gain',pick2(rm,1),m=>'+'+rrOf(m.id)],['Biggest RR loss',pick2(rm,0),m=>rrOf(m.id)])}
   function pick2(a,mx){return a.reduce((b,m)=>(mx?rrOf(m.id)>rrOf(b.id):rrOf(m.id)<rrOf(b.id))?m:b)}
   $('#rec').innerHTML=R.map(([l,m,v])=>`<div class="rec"><span>${l}</span><b>${v(m)}</b><small>${sub(m)}</small></div>`).join('')+
-  playByMode()+`<div class="rec"><span>Longest win streak</span><b>${best}</b><small>Longest loss streak: ${bl}</small></div><div class="rec"><span>Total playtime</span><b>${hrs(g.time)}</b><small>${f(g.time/ms.length/6e4)} min average per game</small></div><div class="rec"><span>Games with an ace</span><b>${ms.filter(m=>m.k5>0).length}</b><small>${g.k5} aces in total</small></div>`}
+  playByMode()+`<div class="rec"><span>Longest win streak</span><b>${best}</b><small>Longest loss streak: ${bl}</small></div><div class="rec"><span>Loaded playtime in this filter</span><b>${hrs(g.time)}</b><small>${f(g.time/ms.length/6e4)} min average per game</small></div><div class="rec"><span>Games with an ace</span><b>${ms.filter(m=>m.k5>0).length}</b><small>${g.k5} aces in total</small></div>`}
 
 function matches(ms){$('#hist').innerHTML='<table><tr><th>Date</th><th>Result</th><th>Map</th><th>Agent</th><th>Score</th><th>Highlights</th><th>K/D/A</th><th>ACS</th><th>ADR</th><th>HS%</th><th>RR</th><th>Rank</th></tr>'+
   ms.slice(0,shown).map(m=>`<tr class="mr ${m.win===true?'w':m.win===false?'l':''}" data-id="${esc(m.id)}"><td>${dstr(m)}<br><small class="mute">${esc(mLab(m.mode))}</small></td>${m.ffa?`<td class="res ${m.pl===1?'w':''}">${ord(m.pl)}<br><small class="mute">of ${m.np}</small></td>`:`<td class="res ${m.win===true?'w':m.win===false?'l':''}">${m.win===true?'Win':m.win===false?'Loss':'–'}</td>`}<td>${mimg(m.map)}${esc(m.map)}</td><td>${aimg(m.aid)}${esc(m.agent)}</td><td>${m.ffa?'–':`${m.rw}–${m.rl}`}</td><td><div class="hlrow" style="justify-content:flex-start">${hlChips(m)}</div></td><td>${m.k}/${m.d}/${m.a}</td><td>${m.nr?'–':f(m.score/m.rounds)}</td><td>${m.nr?'–':f(m.dmg/m.rounds)}</td><td>${f(pct(m.hs,m.hs+m.bs+m.ls))}</td><td>${rrPill(rrOf(m.id))}</td><td>${m.mode==='competitive'?bdg(m.tid):''}</td></tr>`).join('')+'</table>';
@@ -1237,7 +1239,7 @@ function dodgeTag(a){
   const d=a&&a.dodge;if(!d||d.level!=='dodge')return '';
   return `<div class="dg">${WARN}Dodge<div class="pop">${d.reasons.map(r=>`<div>${esc(r)}</div>`).join('')}<div><i>Risk ${d.risk}/100 · enemy team not visible yet · dodging costs RR</i></div></div></div>`}
 /* The helper on the PC pushes the lobby to the server; this page long-polls it with the saved code. */
-let liveTok=0,liveAC=null,liveV=0,liveErr=0,liveGone=0,MEMCODE='',DEMO=false;
+let liveTok=0,liveAC=null,liveV=0,liveErr=0,liveGone=0,MEMCODE='';
 function getCode(){try{return localStorage.getItem('dh_code')||MEMCODE}catch(e){return MEMCODE}}
 const fmtCode=c=>c.replace(/^(.{4})(.+)$/,'$1-$2'),cleanCode=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const syncHomeBtn=()=>{const b=$('#hLive');if(b)b.textContent=getCode()?'Open live match':'Link live match'};
@@ -1256,7 +1258,7 @@ function endCard(s){const e=s.ended;if(!e||!e.match_id)return '';const mp=LA.map
   <b>${esc(mp.name||'Match')}</b>${res?` <b class="${res[0]}">${sc.ally}–${sc.enemy} ${res[1]}</b>`:''}</div>${href?`<a class="lvbtn" href="${href}">Full match analysis</a>`:''}</div>`}
 function liveStop(){liveTok++;if(liveAC)liveAC.abort()}
 async function liveStart(){
-  liveStop();if(DEMO)return;const tok=liveTok,code=getCode();if(!code||document.hidden||page!=='live')return;liveV=0;liveErr=0;liveGone=0;
+  liveStop();const tok=liveTok,code=getCode();if(!code||document.hidden||page!=='live')return;liveV=0;liveErr=0;liveGone=0;
   while(tok===liveTok){
     try{
       if(!Object.keys(LA.agents).length){try{LA=await api('/api/live/assets')}catch(e){}}
@@ -1281,39 +1283,10 @@ $('#codeForm').onsubmit=async e=>{e.preventDefault();const c=cleanCode($('#codeI
   try{await api('/api/live?code='+c);MEMCODE=c;try{localStorage.setItem('dh_code',c)}catch(x){}$('#codeIn').value='';liveView();syncHomeBtn();lastSig='';liveStart()}
   catch(x){err.textContent=x.message==='Code not found'?'No helper is using that code right now. Check the code and make sure the helper is running.':x.message}
   b.disabled=false};
-$('#lvUnlink').onclick=()=>DEMO?exitDemo():unlink();
+$('#lvUnlink').onclick=()=>unlink();
 document.addEventListener('visibilitychange',()=>{if(page==='live')document.hidden?liveStop():liveStart()});
 $('#pgLive').onclick=e=>{const l=e.target.closest('.lk');if(l&&l.dataset.n)go(l.dataset.n,l.dataset.t)};
 $('#dlBtn').href=DL_URL;liveView();
-/* ---- sample lobby: check the Live design without a running game.
-   Live page -> "Preview a sample lobby", or open the site with ?demo (in a match) or ?demo=select (agent select) ---- */
-async function demoStart(kind){
-  if(!Object.keys(LA.agents).length){try{LA=await api('/api/live/assets')}catch(e){}}
-  const select=kind==='select',ids=Object.keys(LA.agents),mp=Object.keys(LA.maps).find(k=>k[0]==='/'&&LA.maps[k].splash)||'';
-  const names=[['You','LK1'],['Vexa','4421'],['Noodle','SLK'],['Kairo','0007'],['Mirage','EUW'],['Tharu','GG'],['Pixel','8821'],['Orion','LKA'],['Zeta','ACE'],['Rook','1337']];
-  const tiers=[14,15,13,16,12,17,18,15,14,19],hex=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
-  const players=names.slice(0,select?5:10).map(([name,tag],i)=>{
-    const hidden=i===3,aid=ids.length?ids[(i*3)%ids.length]:'',kd=.75+((i*37)%70)/100;
-    return {puuid:hex(i),hidden,name:hidden?null:name,tag:hidden?null:tag,ally:i<5,me:i===0,agent_id:aid,sel:select&&i===4?'selected':'locked',card:null,level:40+i*23,tier:tiers[i],
-      stats:hidden?null:{state:'ready',rank:{tier:tiers[i],rr:(i*17)%100,place:null},peak:{tier:Math.min(27,tiers[i]+2),season:'e9a3'},
-        recent:{games:10,kd,acs:150+(i*53)%150,adr:110+(i*29)%90,hs:12+(i*7)%20,kast:60+(i*11)%25,wr:35+(i*17)%35,
-          form:Array.from({length:10},(_,j)=>[((i*5+j*3)%7)<4,'competitive']),agents:[{aid,name:'',n:4}]}}}});
-  const analysis=select?{dodge:{risk:62,level:'dodge',verdict:'Consider dodging',reasons:['Wide rank spread: 6 tiers between highest and lowest','3 Duelists locked in'],tips:[],locked:4},lobby:{ally:{tier:14.6,acs:201,kd:1.04,hs:19.5,kast:71,wr:52,known:4,size:5,comp:{Duelist:3,Sentinel:1}},enemy:{size:0,comp:{}},threats:[],watch:[{name:players[2].name,ally:true,tags:['Lost 4 of last 5','Mostly Reyna (8 of 10)'],rating:1380}]}}
-    :{win:{p:.54,conf:'medium',ally:1480,enemy:1430,notes:['Avg rank: you +0.5 tiers']},
-      lobby:{ally:{tier:14.6,acs:201,kd:1.04,hs:19.5,kast:71,wr:52,known:4,size:5,comp:{Duelist:1,Controller:1,Sentinel:1,Initiator:2}},enemy:{tier:14.1,acs:213,kd:1.09,hs:21.2,kast:72,wr:51,known:5,size:5,comp:{Duelist:2,Controller:1,Initiator:1,Sentinel:1}},
-        threats:[{puuid:'x',name:players[6].name,rating:1710,acs:262,kd:1.38,games:10},{puuid:'y',name:players[8].name,rating:1620,acs:231,kd:1.22,games:10}],
-        watch:[{name:players[6].name,ally:false,tags:['Won 4 of last 5','Mostly Jett (7 of 10)'],rating:1710},{name:players[2].name,ally:true,tags:['Lost 4 of last 5'],rating:1380},{name:players[8].name,ally:false,tags:['Level 44 with strong numbers','Peaked Diamond 1, now Platinum 2'],rating:1620}]}};
-  LS={v:1,online:true,status:'live',stage:select?'Agent select':'In match',match_id:'demo',map_id:mp,queue:'competitive',
-      score:select?null:{ally:7,enemy:5,kind:null},phase_end:null,players,analysis,
-      start_side:'attack',side:select?'attack':'defend',round:select?null:13,half:select?null:2,swap:12,rounds:select?'':'WLWWLLWLWWLW'};
-  DEMO=true;liveStop();$('#lvSetup').hidden=true;$('#lvMain').hidden=false;lastSig='';showPage('live');
-  setBar(true);$('#lvBarTx').textContent='Sample lobby · not real data';$('#lvCodeTx').textContent='';$('#lvUnlink').textContent='Exit demo'}
-function exitDemo(){DEMO=false;LS=null;lastSig='';
-  for(const id of ['lvA','lvE','lvWin','lvDodge','lvScore','lvSide','lvRounds','lvMapName','lvMap'])$('#'+id).innerHTML='';
-  $('#lvBanner').style.backgroundImage='';$('#lvSt').textContent='Connecting…';$('#lvSt').className='lvst';$('#lvUnlink').textContent='Unlink';
-  liveView();if(page==='live')liveStart()}
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>demoStart(b.dataset.demo));
-{const dq=new URLSearchParams(location.search);if(dq.has('demo'))demoStart(dq.get('demo'))}
 
 
 function agentTile(p){
@@ -1404,7 +1377,7 @@ function liveToast(s){const e=s.ended;if(!e||!e.match_id||s.status==='live'||TOA
       const fb=me.fb,ex=[];if(me.mk)ex.push(me.mk+' round'+(me.mk>1?'s':'')+' with 3+ kills');if(fb>=3)ex.push(fb+' first bloods');
       t.querySelector('.tmore').innerHTML=`<div>${me.k}/${me.d}/${me.a} · ${f(me.acs)} ACS${ex.length?'<br>'+ex.join(' · '):''}</div>`}catch(x){}},30000)}}
 function renderLive(s){
-  const {phase_end,...rest}=s,sig=JSON.stringify(rest);if(sig===lastSig)return;lastSig=sig;if(!DEMO)liveToast(s);
+  const {phase_end,...rest}=s,sig=JSON.stringify(rest);if(sig===lastSig)return;lastSig=sig;liveToast(s);
   const live=s.status==='live',has=s.players.length>0;
   const mm=s.mm;
   if(mm&&mm.state==='queue')$('#lvSt').innerHTML=`In queue${mm.queue?' · '+esc(mLab(mm.queue)):''} · <span id="lvQt">0:00</span>`;
@@ -1431,6 +1404,8 @@ const QS=new URLSearchParams(location.search),pre=QS.get('id');if(pre&&pre.inclu
 /* ?live=CODE from the phone's "Live page" button: link this browser to the helper without typing the code */
 {const lc=cleanCode(QS.get('live')||'');if(lc.length===8){MEMCODE=lc;try{localStorage.setItem('dh_code',lc)}catch(e){}
   history.replaceState(null,'',location.pathname);LS=null;lastSig='';liveView();syncHomeBtn();showPage('live')}}
+
+if(QS.get('tab')==='live'){history.replaceState(null,'',location.pathname);showPage('live')}
 
 /* ===== motion engine: parallax, sticky state, glow, count-up ===== */
 (()=>{const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let raf=0;
@@ -1585,9 +1560,19 @@ $('#mbody').addEventListener('click',e=>{const b=e.target.closest('[data-duo]');
 
 /* ---- total playtime (every mode, ignores filters) ---- */
 const long=ms=>`${Math.floor(ms/36e5)} h ${Math.floor(ms%36e5/6e4)} min`;
-function playChip(){const el=$('#playChip');if(!el)return;el.innerHTML=`Playtime <b>${long(ALL.reduce((a,m)=>a+(m.len||0),0))}</b>`;el.title=`All modes, across the ${ALL.length} games loaded`}
+/* Loaded games are a floor. The estimate adds competitive games the rank record counts but we could not load. */
+function playEst(){const tot=ALL.reduce((a,m)=>a+(m.len||0),0),acts=P&&P.actGames;if(!acts)return{tot};
+  const comp=ALL.filter(m=>grp(m.mode)==='competitive'&&m.len);if(comp.length<5)return{tot};
+  const have={};comp.forEach(m=>have[m.season]=(have[m.season]||0)+1);
+  const miss=Object.entries(acts).reduce((a,[k,n])=>a+Math.max(0,n-(have[k]||0)),0);
+  return{tot,miss,est:tot+miss*comp.reduce((a,m)=>a+m.len,0)/comp.length}}
+async function loadActs(){const my=token,a=P&&P.account;if(!a)return;
+  try{const r=await api(`/api/acts?region=${a.region}&puuid=${a.puuid}`);if(my!==token)return;P.actGames=r.acts;playChip();if(tab==='records')renderActive()}catch(e){}}
+function playChip(){const el=$('#playChip');if(!el)return;const x=playEst();
+  el.innerHTML=`Playtime <b>at least ${long(x.tot)}</b>`+(x.miss?` · about <b>${long(x.est)}</b> estimated`:'');
+  el.title=`At least: all modes, across the ${ALL.length} games loaded.`+(x.miss?` Estimate adds ${x.miss} competitive games that could not be loaded, at your average length. Other modes may still be undercounted.`:'')}
 function playByMode(){const o={};ALL.forEach(m=>o[grp(m.mode)]=(o[grp(m.mode)]||0)+(m.len||0));const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),tot=e.reduce((a,x)=>a+x[1],0);
-  return`<div class="rec" style="grid-column:1/-1"><span>Full playtime, all modes</span><b>${long(tot)}</b>${e.map(([k,v])=>`<div class="irow"><span>${esc(mLab(k))}</span><i><u style="width:${pct(v,tot)||0}%"></u></i><b>${long(v)}</b></div>`).join('')}<small>From the ${ALL.length} games loaded so far (up to ${MAX}). Your in-game total can be higher.</small></div>`}
+  return`<div class="rec" style="grid-column:1/-1"><span>Playtime, all modes · at least</span><b>${long(tot)}</b>${playEst().miss?`<small>About ${long(playEst().est)} with ${playEst().miss} unloaded competitive games estimated</small>`:''}${e.map(([k,v])=>`<div class="irow"><span>${esc(mLab(k))}</span><i><u style="width:${pct(v,tot)||0}%"></u></i><b>${long(v)}</b></div>`).join('')}<small>From the ${ALL.length} games loaded so far (up to ${MAX}). Your in-game total can be higher.</small></div>`}
 
 /* ---- Analysis tab: rule-based read of the filtered games ---- */
 /* ---- Analysis: the deeper, personal part. Every line is plain arithmetic on your own games, with the sample size shown. ---- */

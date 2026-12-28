@@ -84,17 +84,22 @@ button,a{font:inherit;color:inherit;cursor:pointer}
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:calc(100vw - 32px);padding:9px 16px;border-radius:99px;background:rgba(26,29,33,.95);border:1px solid var(--line);font-size:13px;font-weight:600;box-shadow:0 12px 30px #0009;text-align:center}
 #toast.err{border-color:#ff5d6c88;color:#ffb3bb}
+.pair{display:flex;gap:8px;width:100%;max-width:420px;margin:10px auto 0}.pair input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:8px;color:inherit;font:inherit;padding:10px 12px}
+#scan{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#scan i{position:relative;width:min(70vw,300px);aspect-ratio:1;border:3px solid var(--ac);border-radius:18px;box-shadow:0 0 0 100vmax #0008}
+#scan p,#scan button{position:relative;margin:0}#scan button{background:#000b;color:#fff}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="wrap">
   <div class="top"><div class="logo"><i></i>DHARA <b>BOTA</b></div><div class="st" id="st"><i></i><span id="stTx">Connecting…</span></div>
-    <a class="golive" id="golive" href="/" hidden><i></i>Live page</a></div>
+    <a class="golive" id="golive" href="/?tab=live"><i></i>Live page</a></div>
   <div id="view"></div>
 </div>
 <div class="bar" id="bar" hidden><div class="barin"><div class="cur" id="cur"></div>
   <button class="lockb" id="lockb" type="button"><em>Lock in</em><small></small></button></div></div>
 <div id="toast" hidden></div>
+<div id="scan" hidden><video id="scanv" playsinline muted></video><i></i><p id="scanTx"></p><button type="button" class="ghost" id="scanx">Cancel</button></div>
 <script>
 const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,9 +122,9 @@ function readLink(){const h=new URLSearchParams(location.hash.slice(1));let c=(h
   else{try{const s=JSON.parse(localStorage.getItem('dh_pick')||'null');if(s&&s.c&&s.k){c=s.c;k=s.k}}catch(e){}}
   C=c;K=k;
   /* the live page needs only the view code (never the picking key), so this button signs it in without typing */
-  const g=$('#golive');if(C){g.hidden=false;g.href='/?live='+encodeURIComponent(C)}else g.hidden=true}
-$('#golive').addEventListener('click',()=>{try{localStorage.setItem('dh_code',C)}catch(e){}});
-function forget(){try{localStorage.removeItem('dh_pick')}catch(e){}C=K='';tok++;$('#golive').hidden=true;screen('unpaired')}
+  $('#golive').href=C?'/?live='+encodeURIComponent(C):'/?tab=live'}
+$('#golive').addEventListener('click',()=>{if(C)try{localStorage.setItem('dh_code',C)}catch(e){}});
+function forget(){try{localStorage.removeItem('dh_pick')}catch(e){}C=K='';LS=null;PREV='';tok++;$('#golive').href='/?tab=live';setSt('','Not paired');screen('unpaired')}
 
 async function req(u,body){const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(typeof j.detail==='string'?j.detail:'Error '+r.status),{status:r.status});return j}
@@ -151,10 +156,12 @@ function lastCard(s){const e=s&&s.ended;if(!e||!e.match_id)return'';const mp=MAP
 
 function screen(kind,extra=''){$('#bar').hidden=true;lastKey='';wake(false);
   const s=LS,mm=s&&s.mm,notif='Notification'in window&&Notification.permission==='default'?'<button class="ghost" onclick="askNotify()">Ping me when a match is found</button>':'';
-  const M={unpaired:['Not paired','Open the helper on your PC, go to <b>Agent picking</b>, turn it on and scan the QR code with this phone.',''],
+  const touch=matchMedia('(pointer:coarse)').matches,again='<button class="ghost" onclick="forget()">Pair again</button>';
+  const M={unpaired:['Not paired',`Open the helper on your PC, go to <b>Agent picking</b> and turn it on. Then ${touch?'scan its QR code, or paste the link from <b>Copy link</b>':'press <b>Copy link</b> and paste it here'}.`,
+      `${touch?'<button class="btn" type="button" onclick="scanStart()">Scan QR code</button>':''}<form class="pair" onsubmit="pairPaste(event)"><input id="plink" placeholder="Paste pairing link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Pairing link"><button class="ghost">Link</button></form>`],
     denied:['Link replaced','Agent picking was turned off on your PC, or a new QR was made. Scan the QR in the helper again.','<button class="ghost" onclick="forget()">Forget this device</button>'],
-    gone:['Helper not found','Start Dhara Bota on your PC. This page connects on its own once it is running.',''],
-    offline:['Helper offline','Dhara Bota on your PC isn\'t connected right now. Is your PC on and the helper running?',''],
+    gone:['Helper not found','Start Dhara Bota on your PC. This page connects on its own once it is running.',again],
+    offline:['Helper offline','Dhara Bota on your PC isn\'t connected right now. Is your PC on and the helper running?',again],
     idle:['Ready','Queue up. When agent select starts, your agents show up here.',notif],
     match:['In a match','Picking only works during agent select. Good luck.',`<a class="ghost" href="/?live=${encodeURIComponent(C)}" onclick="try{localStorage.setItem('dh_code',C)}catch(e){}">Watch it on the live page</a>`]}[kind];
   if(kind==='queue'||kind==='found'){wake(true);
@@ -247,8 +254,34 @@ $('#lockb').addEventListener('click',()=>{if($('#lockb').disabled||BUSY)return;c
   if(!id)return toast('Hover an agent first',true);if(navigator.vibrate)navigator.vibrate(30);PEND=id;render();send('lock',id)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C&&K){WAKE=null;loop()}else tok++});
 
+/* ---- pairing on this page: camera scan or pasted link. Only this site's /pick link is accepted and it is never opened. ---- */
+function pairFrom(text){let u;try{u=new URL(String(text).trim())}catch(e){return false}
+  if(u.hostname!==location.hostname||u.pathname!=='/pick')return false;
+  const h=new URLSearchParams(u.hash.slice(1)),c=(h.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),k=h.get('k')||'';
+  if(c.length!==8||k.length<16)return false;
+  try{localStorage.setItem('dh_pick',JSON.stringify({c,k}))}catch(e){}
+  C=c;K=k;LS=null;PREV='';$('#golive').href='/?live='+encodeURIComponent(c);toast('PC linked');start();return true}
+function pairPaste(e){e.preventDefault();if(!pairFrom($('#plink').value))toast('That is not a pairing link. Use Copy link in the helper.',true)}
+let CAM=null,SCAN=0;
+function scanStop(){SCAN++;if(CAM)CAM.getTracks().forEach(t=>t.stop());CAM=null;$('#scan').hidden=true}
+function loadQR(){return window.jsQR?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.appendChild(e)})}
+async function scanStart(){scanStop();const my=++SCAN,v=$('#scanv'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+  $('#scan').hidden=false;$('#scanTx').textContent='Starting camera…';
+  try{await loadQR();const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    if(my!==SCAN)return st.getTracks().forEach(t=>t.stop());CAM=st;v.srcObject=st;await v.play()}
+  catch(e){if(my!==SCAN)return;scanStop();return toast('Camera not available. Allow camera access, or paste the link.',true)}
+  $('#scanTx').textContent='Point at the QR code in the helper';
+  const look=()=>{if(my!==SCAN)return;
+    if(v.videoWidth){const k=Math.min(1,720/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;g.drawImage(v,0,0,cv.width,cv.height);
+      const r=jsQR(g.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
+      if(r&&r.data){if(pairFrom(r.data)){if(navigator.vibrate)navigator.vibrate(80);return scanStop()}$('#scanTx').textContent='That QR is not from the helper'}}
+    setTimeout(look,150)};look()}
+$('#scanx').onclick=scanStop;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)scanStop()});
+
 /* ---- start ---- */
-(async()=>{readLink();if(!C||!K)return screen('unpaired');screen('idle');
+async function start(){screen('idle');
   try{const a=await req('/api/live/assets');AG=Object.fromEntries(Object.entries(a.agents||{}).map(([k,v])=>[k.toLowerCase(),v]));MAPS=a.maps||{};TIERS=a.tiers||{}}catch(e){}
-  loop()})();
+  loop()}
+readLink();if(C&&K)start();else{setSt('','Not paired');screen('unpaired')}
 </script></body></html>
